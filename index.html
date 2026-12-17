@@ -1,0 +1,1476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Stockroom</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one-column phone app, sticky header, fixed bottom tab bar, a sale bar that rises when items are ticked. */
+:root{
+  --bg:#eef2f6; --surface:#ffffff; --sunk:#e3e9ef; --fg:#13202d; --muted:#5a6879; --line:#d6dee7;
+  --accent:#1f4fd1; --accent-ink:#ffffff; --accent-soft:#e2e9fb;
+  --tag:#ffc21a; --tag-ink:#231800; --brandbar:#111a2b; --brandbar-ink:#a8b4c8;
+  --good:#17804b; --good-soft:#dcf2e5; --warn:#a96300; --warn-soft:#fbedd5; --bad:#be3434; --bad-soft:#f9e0e0;
+  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#060d1d; --surface:#0f1a31; --sunk:#0a1428; --fg:#e8eef8; --muted:#94a4bf;
+  --line:#22314f; --accent:#ffc21a; --accent-ink:#231800; --accent-soft:#2c2410;
+  --tag:#ffc21a; --tag-ink:#231800;
+  --good:#4fc788; --good-soft:#163526; --warn:#f0a845; --warn-soft:#3a2a12; --bad:#f07070; --bad-soft:#3d1c1c;
+  color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#060d1d; --surface:#0f1a31; --sunk:#0a1428; --fg:#e8eef8; --muted:#94a4bf;
+  --line:#22314f; --accent:#ffc21a; --accent-ink:#231800; --accent-soft:#2c2410;
+  --tag:#ffc21a; --tag-ink:#231800;
+  --good:#4fc788; --good-soft:#163526; --warn:#f0a845; --warn-soft:#3a2a12; --bad:#f07070; --bad-soft:#3d1c1c;
+  color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--brandbar)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num,.money{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--brandbar);border-bottom:2px solid var(--tag);
+  padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.brand{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand{color:#fff;min-width:0}.brand .logo{display:flex;align-items:center;color:var(--tag)}.brand .logo svg{width:26px;height:26px}.brand .logo img{height:40px;width:auto;max-width:150px;object-fit:contain;display:block;border-radius:6px}.brand b{font-weight:700;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand span{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--brandbar-ink);border-left:1px solid #2a3a5c;padding-left:10px}
+.sync{margin-left:auto;flex:none;white-space:nowrap;font-size:12px;color:var(--brandbar-ink);display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.dot.on{background:var(--good)}
+
+main{max-width:720px;margin:0 auto;padding-block:14px 170px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+.view{display:flex;flex-direction:column;gap:14px}
+h2{font-family:var(--display);font-weight:700;font-size:22px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h3{font-family:var(--display);font-weight:600;font-size:17px;margin:0;text-wrap:balance}
+.eyebrow{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.danger.armed{background:var(--bad);color:var(--surface)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.wide{width:100%}
+.btn.sm{min-height:34px;padding:6px 10px;font-size:13px}
+
+label.field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+.input{width:100%;min-width:0;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-size:16px;color:var(--fg);font-weight:500}
+.input:focus{border-color:var(--accent);outline:none}
+textarea.input{min-height:84px;resize:vertical;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+/* Stock list */
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted)}
+.search .input{padding-left:38px}
+.today{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.today div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
+.today b{display:block;font-family:var(--mono);font-size:15px;font-weight:600;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.today span{font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:34px}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+.list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.item{border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item.sel{background:var(--accent-soft)}
+.item-main{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 12px 12px 10px}
+.tick{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;cursor:pointer;min-width:42px}
+.tick input{width:24px;height:24px;accent-color:var(--accent);margin:0;cursor:pointer}
+.item-info{min-width:0;background:none;border:0;padding:0;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.item-name{font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
+.item-meta{font-size:12.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;font-family:var(--mono)}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+.pill.low{background:var(--warn-soft);color:var(--warn)}
+.pill.out{background:var(--bad-soft);color:var(--bad)}
+/* hang-tag price */
+.tag{position:relative;background:var(--tag);color:var(--tag-ink);font-family:var(--mono);font-weight:600;font-size:14.5px;padding:6px 10px 6px 18px;border-radius:4px 8px 8px 4px;clip-path:polygon(9px 0,100% 0,100% 100%,9px 100%,0 50%);white-space:nowrap}
+.tag::before{content:"";position:absolute;left:8px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--surface)}
+.item.sel .tag::before{background:var(--accent-soft)}
+.tag small{display:block;font-size:10px;font-weight:500;opacity:.75;text-align:right;margin-top:-1px}
+.sellrow{display:flex;align-items:center;gap:10px;padding:0 12px 12px 62px;flex-wrap:wrap}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.stepper button{border:0;background:none;width:42px;height:40px;font-size:20px;font-weight:600;cursor:pointer;color:var(--accent)}
+.stepper button:disabled{color:var(--muted);opacity:.5}
+.stepper input{width:54px;text-align:center;border:0;background:none;font-family:var(--mono);font-size:16px;font-weight:600;height:40px;color:var(--fg)}
+.stepper input:focus{outline:none}
+
+.empty{padding:28px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+.empty svg{width:56px;height:56px;color:var(--muted)}
+.empty p{margin:0;max-width:34ch}
+
+/* sale bar */
+.salebar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:25;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));pointer-events:none}
+.salebar-in{max-width:720px;margin:0 auto;background:var(--fg);color:var(--bg);border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;pointer-events:auto;box-shadow:0 8px 28px rgba(10,20,35,.28)}
+.salebar-in .money{font-size:17px}
+.salebar-in .btn.primary{margin-left:auto}
+.salebar-in .btn.ghost{color:var(--bg);border-color:transparent;padding:8px}
+
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:26;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.tabs-in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+/* display / showcase */
+.showgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;cursor:pointer;text-align:left;padding:0;min-width:0}
+.card .ph{aspect-ratio:1/1;max-width:100%;background:var(--sunk);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph .noimg{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;font-weight:600;text-align:center;padding:8px}
+.card .ph .noimg svg{width:38px;height:38px}
+.card .cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.card .cn{font-weight:600;font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+.card .cp{font-family:var(--mono);font-weight:600;font-size:18px}
+.sold-out{position:absolute;top:8px;left:8px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 8px;border-radius:6px}
+body.showcase header.top,body.showcase nav.tabs,body.showcase .dispctl{display:none!important}
+body.showcase main{padding-bottom:40px}
+.showhead{display:none;flex-direction:column;align-items:center;gap:4px;padding:14px 12px 4px;background:var(--brandbar);border-radius:14px;text-align:center}
+.showhead b{font-family:var(--display);font-weight:700;font-size:30px;color:#fff;letter-spacing:-.01em}
+.showhead img{height:92px;width:auto}
+.showhead span{color:var(--tag);font-family:var(--display);font-weight:700;letter-spacing:.04em;font-size:15px;padding-bottom:8px}
+body.showcase .showhead{display:flex}
+.exitshow{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:35;background:rgba(0,0,0,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(3,8,18,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(20px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));color:#fff;text-align:center}
+.zoom img{max-width:100%;max-height:62vh;border-radius:14px;object-fit:contain;background:#fff}
+.zoom .zn{font-family:var(--display);font-weight:700;font-size:24px;max-width:28ch;text-wrap:balance}
+.zoom .zp{background:var(--tag);color:var(--tag-ink);font-family:var(--mono);font-weight:600;font-size:28px;padding:8px 18px;border-radius:10px}
+.zoom .zs{font-size:14px;opacity:.8}
+.zoom .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.photo-edit{display:flex;gap:12px;align-items:center}
+.photo-edit .pv{width:84px;height:84px;border-radius:12px;background:var(--sunk);border:1px solid var(--line);overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px;text-align:center}
+.photo-edit .pv img{width:100%;height:100%;object-fit:cover}
+.tab{border:0;background:none;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;min-width:0;font-weight:600;color:var(--muted);cursor:pointer}
+.tab svg{width:23px;height:23px}
+.tab[aria-current="page"]{color:var(--accent)}
+
+/* upload */
+.drop{border:1.5px dashed var(--line);border-radius:var(--r);padding:20px 14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--sunk);cursor:pointer}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop svg{width:40px;height:40px;color:var(--accent)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{position:relative;width:72px;height:92px;border-radius:8px;border:1px solid var(--line);background:var(--sunk);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);text-align:center;padding:4px}
+.thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.thumb button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:var(--fg);color:var(--bg);font-size:14px;line-height:1;cursor:pointer;z-index:1}
+.status{font-size:14px;padding:10px 12px;border-radius:10px;background:var(--sunk)}
+.status.err{background:var(--bad-soft);color:var(--bad)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spinner{animation:none}}
+
+.line{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--surface)}
+.line-head{display:flex;gap:8px;align-items:flex-start}
+.badge{font-size:11.5px;font-weight:700;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.badge.new{background:var(--accent-soft);color:var(--accent)}
+.badge.match{background:var(--good-soft);color:var(--good)}
+.line .calc{font-size:13px;color:var(--muted)}
+.line .calc b{color:var(--fg);font-family:var(--mono)}
+.x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;width:34px;height:34px;cursor:pointer;flex:none}
+
+/* reports */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.kpi .v{font-family:var(--mono);font-size:21px;font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+.kpi .s{font-size:12.5px;color:var(--muted)}
+.kpi.hero{grid-column:1 / -1;background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.kpi.hero .eyebrow,.kpi.hero .s{color:inherit;opacity:.75}
+.kpi.hero .v{font-size:28px}
+.vs{display:flex;flex-direction:column;gap:10px}
+.vsrow{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center}
+.vsrow span{font-size:13px;color:var(--muted);font-weight:600}
+.bar{height:28px;border-radius:6px;background:var(--sunk);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:6px}
+.bar em{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-style:normal;font-family:var(--mono);font-size:13px;font-weight:600;color:var(--fg);white-space:nowrap}
+.rank{display:flex;flex-direction:column}
+.rank-row{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rank-row:first-child{border-top:0}
+.rank-n{font-family:var(--display);font-weight:700;font-size:18px;color:var(--muted);text-align:center}
+.rank-row:nth-child(1) .rank-n{color:var(--tag-ink);background:var(--tag);border-radius:8px;height:30px;display:flex;align-items:center;justify-content:center}
+.rank-name{font-weight:600;overflow-wrap:anywhere}
+.minibar{height:5px;border-radius:3px;background:var(--sunk);margin-top:5px;overflow:hidden}
+.minibar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.rank-val{text-align:right;font-family:var(--mono);font-size:13.5px;font-weight:600}
+.rank-val small{display:block;color:var(--muted);font-weight:500;font-size:11.5px}
+.salelist{display:flex;flex-direction:column}
+.sale{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.sale:first-child{border-top:0}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(8,14,22,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:-6px auto 2px}
+.pricebox{background:var(--sunk);border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pricebox .money{font-size:20px;font-weight:600}
+
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;z-index:60;max-width:calc(100% - 32px);text-align:center}
+.note{font-size:13px;color:var(--muted);margin:0}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);background:var(--sunk);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:none;border-radius:8px;padding:8px 4px;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--muted);min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media (max-width:380px){ .grid3{grid-template-columns:1fr 1fr} .sellrow{padding-left:12px} }
+</style>
+</head>
+<body>
+
+
+<header class="top"><div class="top-in">
+  <div class="brand"><div class="logo" id="brandlogo"></div><b id="brandname">Stockroom</b></div>
+  <div class="sync" id="sync"><span class="dot"></span><span>Starting…</span></div>
+</div></header>
+
+<main>
+  <!-- STOCK -->
+  <section class="view" id="v-stock">
+    <div class="today" id="today"></div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="input" id="q" type="search" placeholder="Search items, codes, suppliers" autocomplete="off"></div>
+    <div class="chips" id="filters">
+      <button class="chip" data-f="all" aria-pressed="true">All</button>
+      <button class="chip" data-f="low" aria-pressed="false">Low stock</button>
+      <button class="chip" data-f="out" aria-pressed="false">Out of stock</button>
+      <button class="chip" data-f="sel" aria-pressed="false">Ticked</button>
+    </div>
+    <div id="stocklist"></div>
+  </section>
+
+  <!-- ADD -->
+  <section class="view" id="v-add" hidden>
+    <div class="seg" id="rcseg" style="grid-template-columns:1fr 1fr">
+      <button data-rc="stock" aria-pressed="true">Supplier invoice</button>
+      <button data-rc="freight" aria-pressed="false">Freight &amp; clearing</button>
+    </div>
+    <div id="rc-stock" style="display:flex;flex-direction:column;gap:14px">
+    <div class="panel">
+      <div><div class="eyebrow">Receive stock</div><h2>Upload an invoice or bill</h2></div>
+      <p class="note">Take a photo or choose a PDF or picture of a supplier invoice. Claude reads the items, quantities and costs, then you check them before they go into stock.</p>
+      <label class="drop" id="drop" for="file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M9 13h8M9 17h5"/></svg>
+        <strong>Take photo or choose file</strong>
+        <span class="small muted">JPG, PNG or PDF · several pages allowed</span>
+      </label>
+      <input id="file" type="file" accept="image/*,application/pdf" multiple hidden>
+      <div class="thumbs" id="thumbs"></div>
+      <label class="field" for="invtext">Or paste the invoice text
+        <textarea class="input" id="invtext" placeholder="e.g. 24 x Ceramic mug, 12 oz @ 4.50"></textarea></label>
+      <button class="btn primary wide" id="readbtn">Read invoice</button>
+      <div id="readstatus" hidden></div>
+    </div>
+    <div id="review"></div>
+    <div class="panel">
+      <div class="row"><div class="grow"><h3>Add an item by hand</h3><p class="note">For stock without an invoice.</p></div>
+      <button class="btn" id="manualbtn">New item</button></div>
+    </div>
+    </div>
+    <div id="rc-freight" hidden style="display:flex;flex-direction:column;gap:14px">
+      <div class="panel">
+        <div><div class="eyebrow">Landed cost</div><h2>Add a freight or clearing bill</h2></div>
+        <p class="note">Upload the shipping, customs or broker bill, tick the supplier invoices it covers, and the cost is shared across those items. Their unit cost becomes the landed cost and selling prices follow your markup.</p>
+        <label class="drop" id="frdrop" for="frfile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 7h11v9H2zM13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>
+          <strong>Photo or PDF of the bill</strong>
+          <span class="small muted">Optional · Claude reads the total for you</span>
+        </label>
+        <input id="frfile" type="file" accept="image/*,application/pdf" multiple hidden>
+        <div class="thumbs" id="frthumbs"></div>
+        <button class="btn wide" id="frread">Read bill</button>
+        <div id="frstatus" hidden></div>
+        <div class="grid2">
+          <label class="field" for="fr-amt">Total to add<input class="input num" id="fr-amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+          <label class="field" for="fr-cur">Bill currency<select class="input" id="fr-cur"><option value="LOCAL">Shop currency</option><option value="USD">US$</option></select></label>
+        </div>
+        <label class="field" for="fr-ref">Carrier or reference<input class="input" id="fr-ref" placeholder="e.g. Ocean freight, broker bill #2231"></label>
+        <p class="note" id="fr-charges" hidden></p>
+      </div>
+      <div class="panel">
+        <h3>Which invoices does it cover?</h3>
+        <div id="fr-inv"></div>
+      </div>
+      <div class="panel">
+        <h3>How to split it</h3>
+        <div class="seg" id="fr-method" style="grid-template-columns:1fr 1fr">
+          <button data-m="value" aria-pressed="true">By value</button>
+          <button data-m="qty" aria-pressed="false">By quantity</button>
+        </div>
+        <p class="note" id="fr-mnote"></p>
+        <div id="fr-preview"></div>
+        <button class="btn primary wide" id="fr-apply" disabled>Add to item costs</button>
+      </div>
+      <div class="panel" id="frhist" hidden></div>
+    </div>
+    <div class="panel" id="invhist"></div>
+  </section>
+
+  <!-- REPORTS -->
+  <section class="view" id="v-reports" hidden>
+    <div><div class="eyebrow">Reports</div><h2>How the shop is doing</h2></div>
+    <div class="seg" id="period">
+      <button data-p="today" aria-pressed="false">Today</button>
+      <button data-p="7" aria-pressed="false">7 days</button>
+      <button data-p="30" aria-pressed="true">30 days</button>
+      <button data-p="all" aria-pressed="false">All time</button>
+    </div>
+    <div id="reports"></div>
+  </section>
+
+  <!-- DISPLAY -->
+  <section class="view" id="v-display" hidden>
+    <div class="showhead"><div id="showlogo"></div><span id="showsub">Prices</span></div>
+    <div class="dispctl" style="display:flex;flex-direction:column;gap:12px">
+      <div><div class="eyebrow">Display</div><h2>Show customers what you sell</h2></div>
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input class="input" id="dq" type="search" placeholder="Search the display" autocomplete="off"></div>
+      <div class="row">
+        <label class="row small" style="gap:8px;font-weight:600"><input type="checkbox" id="d-instock" checked style="width:20px;height:20px;accent-color:var(--accent)">In stock only</label>
+        <button class="btn primary sm" id="d-show" style="margin-left:auto">Customer view</button>
+      </div>
+      <p class="note" id="d-note">Tap an item to show it full screen. Customer view hides costs, stock counts and menus.</p>
+    </div>
+    <div id="showgrid"></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings" hidden>
+    <div><div class="eyebrow">Settings</div><h2>Pricing and shop details</h2></div>
+    <div class="panel">
+      <h3>Pricing</h3>
+      <div class="grid2">
+        <label class="field" for="s-markup">Default markup %<input class="input num" id="s-markup" type="number" inputmode="decimal" min="0" step="0.5"></label>
+        <label class="field" for="s-round">Round selling price up to
+          <select class="input" id="s-round"><option value="0">No rounding</option><option value="0.05">0.05</option><option value="0.25">0.25</option><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label>
+      </div>
+      <p class="note">Every item uses the default markup unless you give it its own. Changing this updates the selling price of those items straight away.</p>
+      <div class="pricebox"><span class="small muted">Example: cost <span class="money" id="ex-cost"></span></span><span>sells for <span class="money" id="ex-sell"></span></span></div>
+    </div>
+    <div class="panel">
+      <h3>Currency</h3>
+      <div class="grid2">
+        <label class="field" for="s-invcur">Supplier invoices are usually in<select class="input" id="s-invcur"><option value="LOCAL">Shop currency</option><option value="USD">US dollars (US$)</option></select></label>
+        <label class="field" for="s-rate">Exchange rate: 1 US$ in my currency<input class="input num" id="s-rate" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      </div>
+      <p class="note">If you buy from overseas in US dollars, invoice costs are converted to your shop currency at this rate when you add stock. Use the rate your bank or exchange actually charges you. If your shop sells in US dollars, leave it at 1.</p>
+    </div>
+    <div class="panel">
+      <h3>Shop</h3>
+      <label class="field" for="s-name">Shop name<input class="input" id="s-name" maxlength="40" placeholder="Stockroom"></label>
+      <div class="photo-edit"><div class="pv" id="s-logopv">No logo</div>
+        <div class="row" style="gap:8px"><button class="btn sm" id="s-logo">Upload logo</button><button class="btn sm ghost" id="s-logox" hidden>Remove</button></div></div>
+      <label class="row small" style="gap:8px;font-weight:600"><input type="checkbox" id="s-logoonly" style="width:20px;height:20px;accent-color:var(--accent)">Show only the logo in the header</label>
+      <div class="grid2">
+        <label class="field" for="s-cur">Currency symbol<input class="input" id="s-cur" maxlength="5"></label>
+        <label class="field" for="s-low">Low stock alert at<input class="input num" id="s-low" type="number" inputmode="numeric" min="0"></label>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Data</h3>
+      <p class="note" id="storenote"></p>
+      <div class="row">
+        <button class="btn" id="examplebtn">Load example items</button>
+        <button class="btn" id="csvbtn">Copy stock as CSV</button>
+        <button class="btn" id="salescsvbtn">Copy sales as CSV</button>
+      </div>
+      <div class="row">
+        <button class="btn" id="backupbtn">Save a backup</button>
+        <button class="btn" id="restorebtn">Restore a backup</button>
+      </div>
+      <p class="note">A backup is one file with your items, sales, invoices and settings. Keep one somewhere safe, especially if you use the app in a browser rather than in Claude. Photos stay in the app and aren't in the backup.</p>
+      <button class="btn danger" id="clearbtn">Clear all data</button>
+      <p class="note" id="clearnote" hidden></p>
+    </div>
+  </section>
+</main>
+
+<div class="salebar" id="salebar" hidden><div class="salebar-in">
+  <div><div class="small" id="sb-count"></div><div class="money" id="sb-total"></div></div>
+  <button class="btn ghost sm" id="sb-clear">Clear</button>
+  <button class="btn primary" id="sb-go">Record sale</button>
+</div></div>
+
+<nav class="tabs"><div class="tabs-in">
+  <button class="tab" data-v="stock" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l8-4 8 4-8 4z"/><path d="M4 7v10l8 4 8-4V7M12 11v10"/></svg>Stock</button>
+  <button class="tab" data-v="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M13 11v6M10 14h6"/></svg>Receive</button>
+  <button class="tab" data-v="reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Reports</button>
+  <button class="tab" data-v="display"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg>Display</button>
+  <button class="tab" data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</button>
+</div></nav>
+
+<div id="sheetroot"></div>
+<input id="photopick" type="file" accept="image/*" hidden>
+<input id="logopick" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<input id="restorepick" type="file" accept="application/json,.json" hidden>
+<button class="exitshow" id="exitshow" hidden>Exit customer view</button>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const DEFAULTS = { defaultMarkup: 40, currency: "$", roundTo: 0, lowStock: 5, invoiceCurrency: "LOCAL", usdRate: 1, shopName: "", logo: "" };
+const rate = () => n(state.settings.usdRate) || 1;
+const cur = () => (state.settings.currency || "").trim() || "$";
+const usd = v => "US$" + n(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const LS = "stockroom-v1";
+
+const state = { items: {}, days: {}, invoices: {}, freight: {}, settings: { ...DEFAULTS } };
+let rcTab = "stock", frFiles = [], frSel = new Set(), frMethod = "value";
+let mode = "local", db = null, sample = null, assets = null, loaded = false, readOnly = false;
+let showStockOnly = true, photoTarget = null;
+let sel = {};            // itemId -> qty ticked as sold
+let filter = "all", period = "30", view = "stock";
+let files = [];          // invoice files picked
+let review = null;       // invoice lines awaiting confirmation
+
+/* ---------- money & pricing ---------- */
+const n = v => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+function fmt(v) {
+  const c = cur();
+  const a = Math.round(Math.abs(v) * 100) / 100;
+  const neg = v < 0; const s = a.toLocaleString(undefined, { minimumFractionDigits: Number.isInteger(a) ? 0 : 2, maximumFractionDigits: 2 });
+  return (neg ? "−" : "") + c + s;
+}
+const markupOf = it => (it.markup === null || it.markup === undefined || it.markup === "") ? n(state.settings.defaultMarkup) : n(it.markup);
+function priceFor(cost, markup) {
+  let p = n(cost) * (1 + n(markup) / 100);
+  const r = n(state.settings.roundTo);
+  if (r > 0) p = Math.ceil(p / r - 1e-9) * r;
+  return Math.round(p * 100) / 100;
+}
+const priceOf = it => priceFor(it.cost, markupOf(it));
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+/* ---------- storage: shared db when the viewer provides it, else this browser ---------- */
+function loadLocal() {
+  try { const d = JSON.parse(localStorage.getItem(LS) || "null"); if (d) { state.items = d.items || {}; state.days = d.days || {}; state.invoices = d.invoices || {}; state.freight = d.freight || {}; state.settings = { ...DEFAULTS, ...(d.settings || {}) }; } } catch (e) {}
+}
+function saveLocal() {
+  if (mode !== "local") return;
+  try { localStorage.setItem(LS, JSON.stringify({ items: state.items, days: state.days, invoices: state.invoices, freight: state.freight, settings: state.settings })); } catch (e) {}
+}
+function writeFailed(e) {
+  if (e && e.code === "invalid_argument") { readOnly = true; toast("You can view this stock list but not change it."); }
+  else if (e && e.code === "quota_exceeded") toast("Storage is full. Clear old data in Settings.");
+  else toast("Couldn't save. Check your connection and try again.");
+  render();
+}
+const store = {
+  async put(col, id, data) {
+    const body = { ...data }; delete body.id;
+    state[col][id] = { ...body, id };
+    render();
+    if (mode === "db") { try { await db.collection(col).doc(id).set(body); } catch (e) { writeFailed(e); throw e; } }
+    else saveLocal();
+  },
+  async del(col, id) {
+    delete state[col][id];
+    render();
+    if (mode === "db") { try { await db.collection(col).doc(id).delete(); } catch (e) { writeFailed(e); throw e; } }
+    else saveLocal();
+  },
+  async settings(patch) {
+    state.settings = { ...state.settings, ...patch };
+    render();
+    if (mode === "db") { try { await db.doc("settings/main").set(state.settings); } catch (e) { writeFailed(e); } }
+    else saveLocal();
+  }
+};
+
+/* ---------- derived data ---------- */
+const itemsArr = () => Object.values(state.items).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+const allSales = () => Object.values(state.days).flatMap(d => (d.lines || []).map(l => ({ ...l, day: d.id })));
+const stockStatus = it => n(it.qty) <= 0 ? "out" : (n(it.qty) <= n(state.settings.lowStock) ? "low" : "ok");
+function periodStart(p) {
+  if (p === "today") { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  if (p === "7") return Date.now() - 7 * 864e5;
+  if (p === "30") return Date.now() - 30 * 864e5;
+  return 0;
+}
+
+/* ---------- render ---------- */
+function setSync() {
+  const el = $("#sync");
+  const on = mode === "db";
+  el.innerHTML = `<span class="dot ${on ? "on" : ""}"></span><span>${on ? (readOnly ? "View only" : "Synced") : "This device"}</span>`;
+  el.title = on ? (readOnly ? "You can view but not change this stock list" : "Saved to your Claude account") : "Saved in this browser only";
+}
+
+function renderToday() {
+  const t0 = periodStart("today");
+  const s = allSales().filter(l => l.at >= t0);
+  const rev = s.reduce((a, l) => a + l.price * l.qty, 0);
+  const units = s.reduce((a, l) => a + l.qty, 0);
+  const low = itemsArr().filter(i => stockStatus(i) !== "ok").length;
+  $("#today").innerHTML = `<div><b>${fmt(rev)}</b><span>sold today</span></div><div><b>${units}</b><span>units today</span></div><div><b>${low}</b><span>low or out</span></div>`;
+}
+
+function renderStock() {
+  const host = $("#stocklist");
+  if (mode === "db" && !loaded) { host.innerHTML = `<div class="list"><div class="empty"><p class="muted"><span class="spinner"></span>Loading your stock…</p></div></div>`; return; }
+  const all = itemsArr();
+  if (!all.length) {
+    host.innerHTML = `<div class="list"><div class="empty">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 7l8-4 8 4-8 4z"/><path d="M4 7v10l8 4 8-4V7M12 11v10"/></svg>
+      <h3>No stock yet</h3><p class="muted">Upload a supplier invoice and the items appear here with their selling prices.</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" data-go="add">Upload an invoice</button><button class="btn" data-act="examples">Try example items</button></div></div></div>`;
+    return;
+  }
+  const q = $("#q").value.trim().toLowerCase();
+  let list = all.filter(i => !q || [i.name, i.sku, i.supplier].some(v => String(v || "").toLowerCase().includes(q)));
+  if (filter === "low") list = list.filter(i => stockStatus(i) === "low");
+  if (filter === "out") list = list.filter(i => stockStatus(i) === "out");
+  if (filter === "sel") list = list.filter(i => sel[i.id]);
+  if (!list.length) { host.innerHTML = `<div class="list"><div class="empty"><p class="muted">Nothing matches.</p></div></div>`; return; }
+  host.innerHTML = `<div class="list">${list.map(i => {
+    const st = stockStatus(i), q = n(i.qty), on = sel[i.id] != null;
+    const pillTxt = st === "out" ? "Out" : `${q} in stock`;
+    return `<div class="item ${on ? "sel" : ""}" data-id="${esc(i.id)}">
+      <div class="item-main">
+        <label class="tick"><input type="checkbox" data-tick="${esc(i.id)}" ${on ? "checked" : ""} ${q <= 0 || readOnly ? "disabled" : ""} aria-label="Sold ${esc(i.name)}">Sold</label>
+        <button class="item-info" data-edit="${esc(i.id)}">
+          <span class="item-name">${esc(i.name)}</span>
+          <span class="item-meta"><span class="pill ${st}">${pillTxt}</span>${i.sku ? `<span>${esc(i.sku)}</span>` : ""}<span>cost ${fmt(n(i.cost))}</span></span>
+        </button>
+        <div class="tag">${fmt(priceOf(i))}<small>+${+markupOf(i).toFixed(1)}%</small></div>
+      </div>
+      ${on ? `<div class="sellrow">
+        <span class="small muted">Qty sold</span>
+        <span class="stepper"><button data-step="-1" data-id="${esc(i.id)}" ${sel[i.id] <= 1 ? "disabled" : ""} aria-label="Less">−</button><input class="num" data-qty="${esc(i.id)}" inputmode="numeric" value="${sel[i.id]}" aria-label="Quantity sold"><button data-step="1" data-id="${esc(i.id)}" ${sel[i.id] >= q ? "disabled" : ""} aria-label="More">+</button></span>
+        <span class="small muted">${q - sel[i.id]} left after sale</span>
+      </div>` : ""}
+    </div>`;
+  }).join("")}</div>`;
+}
+
+function renderSaleBar() {
+  const ids = Object.keys(sel).filter(id => state.items[id]);
+  const bar = $("#salebar");
+  if (!ids.length || view !== "stock") { bar.hidden = true; return; }
+  bar.hidden = false;
+  const units = ids.reduce((a, id) => a + sel[id], 0);
+  const total = ids.reduce((a, id) => a + sel[id] * priceOf(state.items[id]), 0);
+  $("#sb-count").textContent = `${ids.length} item${ids.length > 1 ? "s" : ""} · ${units} unit${units > 1 ? "s" : ""}`;
+  $("#sb-total").textContent = fmt(total);
+}
+
+function renderReports() {
+  document.querySelectorAll("#period button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === period)));
+  const t0 = periodStart(period);
+  const s = allSales().filter(l => l.at >= t0);
+  const rev = s.reduce((a, l) => a + l.price * l.qty, 0);
+  const cogs = s.reduce((a, l) => a + l.cost * l.qty, 0);
+  const units = s.reduce((a, l) => a + l.qty, 0);
+  const items = itemsArr();
+  const stockCost = items.reduce((a, i) => a + Math.max(0, n(i.qty)) * n(i.cost), 0);
+  const stockRetail = items.reduce((a, i) => a + Math.max(0, n(i.qty)) * priceOf(i), 0);
+  const stockUnits = items.reduce((a, i) => a + Math.max(0, n(i.qty)), 0);
+  const label = { today: "today", "7": "in the last 7 days", "30": "in the last 30 days", all: "all time" }[period];
+
+  // best sellers
+  const g = {};
+  for (const l of s) { const k = l.itemId || l.name; const r = g[k] || (g[k] = { name: (state.items[l.itemId] || {}).name || l.name, qty: 0, rev: 0, profit: 0 }); r.qty += l.qty; r.rev += l.price * l.qty; r.profit += (l.price - l.cost) * l.qty; }
+  const rank = Object.values(g).sort((a, b) => b.qty - a.qty || b.rev - a.rev).slice(0, 10);
+  const top = rank[0]?.qty || 1;
+  const max = Math.max(rev, stockCost, stockRetail, 1);
+  const bar = (v, color, ink) => `<div class="bar"><i style="width:${Math.max(1.5, v / max * 100)}%;background:${color}"></i><em${ink ? ` style="color:${ink}"` : ""}>${fmt(v)}</em></div>`;
+  const low = items.filter(i => stockStatus(i) !== "ok").sort((a, b) => n(a.qty) - n(b.qty));
+  const recent = allSales().sort((a, b) => b.at - a.at).slice(0, 15);
+
+  $("#reports").innerHTML = `
+    <div class="kpis">
+      <div class="kpi hero"><div class="eyebrow">Money made ${label}</div><div class="v">${fmt(rev)}</div><div class="s">${units} units sold · ${fmt(rev - cogs)} profit</div></div>
+      <div class="kpi"><div class="eyebrow">Profit</div><div class="v" style="color:var(--good)">${fmt(rev - cogs)}</div><div class="s">${rev > 0 ? ((rev - cogs) / rev * 100).toFixed(1) + "% margin" : "no sales yet"}</div></div>
+      <div class="kpi"><div class="eyebrow">Cost of goods sold</div><div class="v">${fmt(cogs)}</div><div class="s">what those sales cost you</div></div>
+      <div class="kpi"><div class="eyebrow">Money in stock</div><div class="v">${fmt(stockCost)}</div><div class="s">${stockUnits} units at cost</div></div>
+      <div class="kpi"><div class="eyebrow">Stock at selling price</div><div class="v">${fmt(stockRetail)}</div><div class="s">${fmt(stockRetail - stockCost)} profit still on the shelf</div></div>
+    </div>
+    <div class="panel">
+      <div><h3>Money made vs money in stock</h3><p class="note">Sales ${label}, compared with what your current stock is worth.</p></div>
+      <div class="vs">
+        <div class="vsrow"><span>Money made</span>${bar(rev, "var(--good)")}</div>
+        <div class="vsrow"><span>Stock at cost</span>${bar(stockCost, "#7fa8ee", "#000")}</div>
+        <div class="vsrow"><span>Stock if sold</span>${bar(stockRetail, "var(--tag)", "#000")}</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div><h3>Best sellers</h3><p class="note">Ranked by units sold ${label}.</p></div>
+      ${rank.length ? `<div class="rank">${rank.map((r, i) => `<div class="rank-row"><div class="rank-n">${i + 1}</div>
+        <div style="min-width:0"><div class="rank-name">${esc(r.name)}</div><div class="minibar"><i style="width:${r.qty / top * 100}%"></i></div></div>
+        <div class="rank-val">${r.qty} sold<small>${fmt(r.rev)}</small></div></div>`).join("")}</div>`
+        : `<p class="muted small">No sales ${label}. Tick items as sold on the Stock tab.</p>`}
+    </div>
+    <div class="panel">
+      <div><h3>Needs restocking</h3><p class="note">Items at or below ${n(state.settings.lowStock)} units.</p></div>
+      ${low.length ? `<div class="rank">${low.slice(0, 12).map(i => `<div class="sale" style="grid-template-columns:1fr auto"><span>${esc(i.name)}</span><span class="pill ${stockStatus(i)}">${n(i.qty) <= 0 ? "Out" : n(i.qty) + " left"}</span></div>`).join("")}</div>` : `<p class="muted small">Everything is well stocked.</p>`}
+    </div>
+    <div class="panel">
+      <div><h3>Recent sales</h3><p class="note">Undo puts the units back in stock.</p></div>
+      ${recent.length ? `<div class="salelist">${recent.map(l => `<div class="sale">
+        <div style="min-width:0"><div style="font-weight:600;overflow-wrap:anywhere">${l.qty} × ${esc(l.name)}</div><div class="small muted">${new Date(l.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</div></div>
+        <span class="money">${fmt(l.price * l.qty)}</span>
+        ${readOnly ? "" : `<button class="btn sm ghost" data-undo="${esc(l.day)}|${esc(l.sid)}">Undo</button>`}</div>`).join("")}</div>`
+        : `<p class="muted small">No sales recorded yet.</p>`}
+    </div>`;
+}
+
+function renderSettings() {
+  const s = state.settings;
+  const set = (id, v) => { const el = $(id); if (document.activeElement !== el) el.value = v; };
+  set("#s-markup", s.defaultMarkup); set("#s-round", String(s.roundTo)); set("#s-cur", s.currency); set("#s-low", s.lowStock); set("#s-invcur", s.invoiceCurrency || "USD"); set("#s-rate", rate()); set("#s-name", s.shopName || "");
+  $("#s-logopv").innerHTML = s.logo ? `<img src="${esc(s.logo)}" alt="" style="object-fit:contain">` : "No logo";
+  $("#s-logox").hidden = !s.logo; $("#s-logo").textContent = s.logo ? "Change logo" : "Upload logo";
+  $("#s-logoonly").checked = !!s.logoOnly; $("#s-logoonly").disabled = !s.logo;
+  $("#ex-cost").textContent = fmt(1000);
+  $("#ex-sell").textContent = fmt(priceFor(1000, s.defaultMarkup));
+  $("#storenote").textContent = mode === "db"
+    ? "Your stock is saved to your Claude account, so it is the same on your phone and your computer."
+    : "Your stock is saved in this browser only. Open this page in the Claude app while signed in to keep it in your account.";
+  $("#examplebtn").disabled = readOnly; $("#clearbtn").disabled = readOnly; $("#restorebtn").disabled = readOnly;
+}
+
+function renderInvHist() {
+  const inv = Object.values(state.invoices).sort((a, b) => b.at - a.at).slice(0, 8);
+  const el = $("#invhist");
+  el.hidden = !inv.length;
+  el.innerHTML = `<h3>Invoices received</h3><div class="salelist">${inv.map(v => `<div class="sale" style="grid-template-columns:1fr auto">
+    <div style="min-width:0"><div style="font-weight:600;overflow-wrap:anywhere">${esc(v.supplier || "Supplier not named")}${v.number ? ` · #${esc(v.number)}` : ""}</div><div class="small muted">${esc(v.date || new Date(v.at).toLocaleDateString())} · ${v.lines} line${v.lines === 1 ? "" : "s"}</div>
+    ${Array.isArray(v.items) ? (n(v.freight) > 0 ? `<span class="badge match">Freight added ${fmt(n(v.freight))}</span>` : `<span class="badge new" style="background:var(--warn-soft);color:var(--warn)">No freight yet</span>`) : ""}</div>
+    <span class="money">${fmt(n(v.total))}</span></div>`).join("")}</div>`;
+}
+
+function render() {
+  applyBrand(); setSync(); renderToday(); renderStock(); renderSaleBar();
+  if (view === "reports") renderReports();
+  if (view === "settings") renderSettings();
+  if (view === "add") { renderInvHist(); if (rcTab === "freight") renderFreight(); }
+  if (view === "display") renderDisplay();
+}
+
+function show(v) {
+  view = v;
+  ["stock", "add", "reports", "display", "settings"].forEach(k => { $("#v-" + k).hidden = k !== v; });
+  document.querySelectorAll(".tab").forEach(t => { if (t.dataset.v === v) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current"); });
+  window.scrollTo(0, 0);
+  render();
+}
+
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+
+/* ---------- selling ---------- */
+function tick(id, on) {
+  const it = state.items[id]; if (!it) return;
+  if (on) sel[id] = 1; else delete sel[id];
+  render();
+}
+function setQty(id, q) {
+  const it = state.items[id]; if (!it) return;
+  sel[id] = Math.max(1, Math.min(n(it.qty), Math.floor(n(q)) || 1));
+}
+async function recordSale() {
+  const ids = Object.keys(sel).filter(id => state.items[id]);
+  if (!ids.length) return;
+  const btn = $("#sb-go"); btn.disabled = true;
+  const day = today(), at = Date.now();
+  const lines = []; let total = 0;
+  try {
+    for (const id of ids) {
+      const it = state.items[id]; const qty = Math.min(sel[id], n(it.qty)); if (qty <= 0) continue;
+      const price = priceOf(it), cost = n(it.cost);
+      lines.push({ sid: uid(), itemId: id, name: it.name, qty, price, cost, at });
+      total += price * qty;
+      await store.put("items", id, { ...it, qty: n(it.qty) - qty, soldQty: n(it.soldQty) + qty, soldRevenue: n(it.soldRevenue) + price * qty, soldCost: n(it.soldCost) + cost * qty, updatedAt: at });
+    }
+    const d = state.days[day] || { date: day, lines: [] };
+    await store.put("days", day, { date: day, lines: [...(d.lines || []), ...lines] });
+    sel = {};
+    toast(`Sale recorded · ${fmt(total)}`);
+  } catch (e) {} finally { btn.disabled = false; render(); }
+}
+async function undoSale(day, sid) {
+  const d = state.days[day]; if (!d) return;
+  const line = (d.lines || []).find(l => l.sid === sid); if (!line) return;
+  try {
+    await store.put("days", day, { date: day, lines: d.lines.filter(l => l.sid !== sid) });
+    const it = state.items[line.itemId];
+    if (it) await store.put("items", it.id, { ...it, qty: n(it.qty) + line.qty, soldQty: Math.max(0, n(it.soldQty) - line.qty), soldRevenue: n(it.soldRevenue) - line.price * line.qty, soldCost: n(it.soldCost) - line.cost * line.qty });
+    toast(`Undone · ${line.qty} back in stock`);
+  } catch (e) {}
+}
+
+/* ---------- photos & display ---------- */
+const photoSrc = it => it.photo ? "/_blob/" + it.photo : (it.photoData || "");
+const canPhoto = () => !readOnly && (mode === "local" || !!assets);
+async function shrink(file, max = 1000) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+  } finally { URL.revokeObjectURL(url); }
+}
+// returns {photo, photoData} fields for an item
+async function makePhoto(file) {
+  if (mode === "db") {
+    if (!assets) throw { code: "not_granted" };
+    const blob = await shrink(file, 1200);
+    const r = await assets.upload(blob, { type: "image/jpeg" });
+    return { photo: r.id, photoData: null };
+  }
+  const blob = await shrink(file, 600);
+  const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  return { photo: null, photoData: data };
+}
+function photoError(e) {
+  const c = e && e.code;
+  toast(c === "too_large" ? "That photo is too big. Try another." : c === "quota_or_state" ? "Photo storage is full." : c === "not_granted" ? "Only the owner can add photos." : "Couldn't add the photo. Try again.");
+}
+async function oldPhotoGone(id) { if (id && assets) { try { await assets.delete(id); } catch (e) {} } }
+async function attachPhoto(itemId, file) {
+  const it = state.items[itemId]; if (!it || !file) return;
+  toast("Adding photo…");
+  try {
+    const p = await makePhoto(file);
+    const old = it.photo;
+    await store.put("items", itemId, { ...state.items[itemId], ...p });
+    if (old && old !== p.photo) oldPhotoGone(old);
+    toast("Photo added");
+  } catch (e) { photoError(e); }
+}
+function renderDisplay() {
+  const host = $("#showgrid");
+  $("#d-show").disabled = false;
+  const q = $("#dq").value.trim().toLowerCase();
+  const showcase = document.body.classList.contains("showcase");
+  let list = itemsArr().filter(i => !q || String(i.name).toLowerCase().includes(q));
+  if (showStockOnly) list = list.filter(i => n(i.qty) > 0);
+  if (!list.length) { host.innerHTML = `<div class="list"><div class="empty"><p class="muted">${itemsArr().length ? "No items to show." : "Add stock first, then give each item a photo."}</p></div></div>`; return; }
+  const missing = list.filter(i => !photoSrc(i)).length;
+  $("#d-note").textContent = missing && canPhoto()
+    ? `${missing} item${missing === 1 ? " has" : "s have"} no photo yet. Tap “Add photo” on a card to take one.`
+    : "Tap an item to show it full screen. Customer view hides costs, stock counts and menus.";
+  host.innerHTML = `<div class="showgrid">${list.map(i => {
+    const src = photoSrc(i), out = n(i.qty) <= 0;
+    return `<button class="card" data-zoom="${esc(i.id)}">
+      <div class="ph">${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` :
+        `<div class="noimg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 5l1.5-2h5L16 5"/></svg>${canPhoto() && !showcase ? `<span data-addphoto="${esc(i.id)}" class="btn sm">Add photo</span>` : ""}</div>`}
+        ${out ? `<span class="sold-out">Sold out</span>` : ""}</div>
+      <div class="cb"><div class="cn">${esc(i.name)}</div><div class="cp">${fmt(priceOf(i))}</div></div>
+    </button>`;
+  }).join("")}</div>`;
+}
+function zoom(id) {
+  const it = state.items[id]; if (!it) return;
+  const src = photoSrc(it), out = n(it.qty) <= 0;
+  const root = $("#sheetroot");
+  root.innerHTML = `<div class="zoom" id="zoomer" role="dialog" aria-modal="true" aria-label="${esc(it.name)}">
+    ${src ? `<img src="${esc(src)}" alt="${esc(it.name)}">` : ""}
+    <div class="zn">${esc(it.name)}</div>
+    <div class="zp">${fmt(priceOf(it))}</div>
+    <div class="zs">${out ? "Sold out · ask us when it's back" : "Available now"}</div>
+    <div class="row" style="justify-content:center">
+      ${canPhoto() && !document.body.classList.contains("showcase") ? `<button class="btn sm" id="z-photo">${src ? "Change photo" : "Add photo"}</button>` : ""}
+      <button class="btn sm" id="z-close">Close</button></div>
+  </div>`;
+  $("#z-close").onclick = () => root.innerHTML = "";
+  $("#zoomer").onclick = e => { if (e.target.id === "zoomer") root.innerHTML = ""; };
+  const zp = $("#z-photo"); if (zp) zp.onclick = () => { root.innerHTML = ""; photoTarget = id; $("#photopick").click(); };
+}
+function setShowcase(on) {
+  document.body.classList.toggle("showcase", on);
+  $("#exitshow").hidden = !on;
+  if (on) { sel = {}; renderSaleBar(); }
+  window.scrollTo(0, 0);
+  renderDisplay();
+}
+
+/* ---------- item sheet ---------- */
+function openItem(id) {
+  const ex = id ? state.items[id] : null;
+  const it = ex ? { ...ex } : { name: "", sku: "", supplier: "", cost: "", markup: null, qty: "" };
+  const root = $("#sheetroot");
+  root.innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+    <div class="grab"></div>
+    <div class="row"><h2 class="grow" id="sh-t">${ex ? "Edit item" : "New item"}</h2><button class="x" id="sh-x" aria-label="Close">×</button></div>
+    <div class="photo-edit"><div class="pv" id="f-pv">${photoSrc(it) ? `<img src="${esc(photoSrc(it))}" alt="">` : "No photo"}</div>
+      <div class="row" style="gap:8px">${canPhoto() ? `<button class="btn sm" id="f-ph">${photoSrc(it) ? "Change photo" : "Add photo"}</button>${photoSrc(it) ? `<button class="btn sm ghost" id="f-phx">Remove</button>` : ""}` : `<span class="small muted">Photos can be added by the owner.</span>`}</div></div>
+    <label class="field" for="f-name">Item name<input class="input" id="f-name" value="${esc(it.name)}" placeholder="e.g. Ceramic mug, 12 oz"></label>
+    <div class="grid2">
+      <label class="field" for="f-sku">Code / SKU<input class="input" id="f-sku" value="${esc(it.sku)}" placeholder="optional"></label>
+      <label class="field" for="f-sup">Supplier<input class="input" id="f-sup" value="${esc(it.supplier)}" placeholder="optional"></label>
+    </div>
+    <div class="grid3">
+      <label class="field" for="f-cost">Unit cost<input class="input num" id="f-cost" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(it.cost)}"></label>
+      <label class="field" for="f-mk">Markup %<input class="input num" id="f-mk" type="number" inputmode="decimal" step="0.5" value="${it.markup ?? ""}" placeholder="${n(state.settings.defaultMarkup)} (default)"></label>
+      <label class="field" for="f-qty">In stock<input class="input num" id="f-qty" type="number" inputmode="numeric" step="1" value="${esc(it.qty)}"></label>
+    </div>
+    <label class="field" for="f-usd">Or enter the cost in US$ (converted at ${esc(fmt(rate()))})<input class="input num" id="f-usd" type="number" inputmode="decimal" min="0" step="0.01" placeholder="US$ cost"></label>
+    <div class="pricebox"><div><div class="small muted">Selling price</div><div class="money" id="f-price"></div></div>
+      <label class="field" for="f-set" style="width:150px">Or set price<input class="input num" id="f-set" type="number" inputmode="decimal" min="0" step="0.01" placeholder="type a price"></label></div>
+    ${ex ? `<p class="note">Sold so far: ${n(ex.soldQty)} units · ${fmt(n(ex.soldRevenue))}</p>` : ""}
+    <button class="btn primary wide" id="f-save" ${readOnly ? "disabled" : ""}>${ex ? "Save changes" : "Add to stock"}</button>
+    ${ex && !readOnly ? `<button class="btn danger wide" id="f-del">Delete item</button>` : ""}
+  </div></div>`;
+  const upd = () => {
+    const c = n($("#f-cost").value), m = $("#f-mk").value === "" ? n(state.settings.defaultMarkup) : n($("#f-mk").value);
+    $("#f-price").textContent = fmt(priceFor(c, m)) + ($("#f-mk").value === "" ? " (default markup)" : "");
+  };
+  upd();
+  $("#f-cost").oninput = upd; $("#f-mk").oninput = upd;
+  $("#f-usd").oninput = () => { const v = n($("#f-usd").value); if (v > 0) { $("#f-cost").value = Math.round(v * rate() * 100) / 100; upd(); } };
+  $("#f-set").oninput = () => {
+    const c = n($("#f-cost").value), p = n($("#f-set").value);
+    if (c > 0 && p > 0) { $("#f-mk").value = Math.round((p / c - 1) * 10000) / 100; upd(); }
+  };
+  let newPhoto = null, removePhoto = false;
+  const phb = $("#f-ph"), phx = $("#f-phx");
+  if (phb) phb.onclick = () => { photoTarget = { sheet: true, done: async file => {
+    phb.disabled = true; phb.textContent = "Adding…";
+    try { newPhoto = await makePhoto(file); removePhoto = false; $("#f-pv").innerHTML = `<img src="${esc(newPhoto.photo ? "/_blob/" + newPhoto.photo : newPhoto.photoData)}" alt="">`; phb.textContent = "Change photo"; }
+    catch (e) { photoError(e); phb.textContent = "Add photo"; }
+    finally { phb.disabled = false; }
+  } }; $("#photopick").click(); };
+  if (phx) phx.onclick = () => { removePhoto = true; newPhoto = null; $("#f-pv").textContent = "No photo"; phx.hidden = true; };
+  const close = () => { root.innerHTML = ""; };
+  $("#sh-x").onclick = close;
+  $("#scrim").onclick = e => { if (e.target.id === "scrim") close(); };
+  $("#f-save").onclick = async () => {
+    const name = $("#f-name").value.trim();
+    if (!name) { $("#f-name").focus(); toast("Give the item a name."); return; }
+    const data = { ...(ex || { soldQty: 0, soldRevenue: 0, soldCost: 0, createdAt: Date.now() }), name, sku: $("#f-sku").value.trim(), supplier: $("#f-sup").value.trim(),
+      cost: n($("#f-cost").value), markup: $("#f-mk").value === "" ? null : n($("#f-mk").value), qty: Math.floor(n($("#f-qty").value)), updatedAt: Date.now() };
+    const id2 = ex ? ex.id : uid();
+    const oldPhoto = ex && ex.photo;
+    if (newPhoto) Object.assign(data, newPhoto);
+    else if (removePhoto) Object.assign(data, { photo: null, photoData: null });
+    close();
+    try {
+      await store.put("items", id2, data); toast(ex ? "Saved" : "Added to stock");
+      if (oldPhoto && (removePhoto || (newPhoto && newPhoto.photo !== oldPhoto))) oldPhotoGone(oldPhoto);
+    } catch (e) {}
+  };
+  const del = $("#f-del");
+  if (del) del.onclick = async () => {
+    if (!del.classList.contains("armed")) { del.classList.add("armed"); del.textContent = "Tap again to delete"; setTimeout(() => { del.classList.remove("armed"); del.textContent = "Delete item"; }, 3000); return; }
+    close(); delete sel[ex.id];
+    try { await store.del("items", ex.id); toast("Item deleted"); oldPhotoGone(ex.photo); } catch (e) {}
+  };
+  setTimeout(() => { if (!ex) $("#f-name").focus(); }, 50);
+}
+
+/* ---------- invoices ---------- */
+function renderThumbs() {
+  $("#thumbs").innerHTML = files.map((f, i) => `<div class="thumb">${f.url ? `<img src="${f.url}" alt="">` : esc(f.file.name)}<button data-rm="${i}" aria-label="Remove">×</button></div>`).join("");
+}
+function addFiles(list) {
+  for (const f of list) {
+    const isImg = f.type.startsWith("image/"), isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+    if (!isImg && !isPdf) { toast(`${f.name} isn't a picture or PDF.`); continue; }
+    files.push({ file: f, pdf: isPdf, url: isImg ? URL.createObjectURL(f) : null });
+  }
+  renderThumbs();
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("load")); document.head.appendChild(s); });
+}
+async function pdfToImages(file, room) {
+  const base = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+  await loadScript(base + "pdf.min.js");
+  await loadScript(base + "pdf.worker.min.js");
+  const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js";
+  const pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const out = [], text = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    try { const tc = await page.getTextContent(); text.push(tc.items.map(t => t.str).join(" ")); } catch (e) {}
+    if (out.length >= room) continue;
+    const vp1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: Math.min(2.2, 1700 / Math.max(vp1.width, vp1.height)) });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    out.push(await new Promise(r => c.toBlob(r, "image/jpeg", 0.88)));
+  }
+  return { images: out, text: text.join("\n").trim() };
+}
+async function toJpeg(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext("2d").drawImage(img, 0, 0);
+    return await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
+  } finally { URL.revokeObjectURL(url); }
+}
+function setReadStatus(html, err) { const el = $("#readstatus"); el.hidden = !html; el.className = "status" + (err ? " err" : ""); el.innerHTML = html || ""; }
+const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function findMatch(name, sku) {
+  const its = Object.values(state.items);
+  if (sku) { const m = its.find(i => i.sku && norm(i.sku) === norm(sku)); if (m) return m; }
+  return its.find(i => norm(i.name) === norm(name)) || null;
+}
+
+async function readInvoice() {
+  const text = $("#invtext").value.trim();
+  if (!files.length && !text) { setReadStatus("Add a photo or PDF of the invoice, or paste its text.", true); return; }
+  if (!sample) { setReadStatus("Reading invoices needs Claude. Open this page in the Claude app while signed in, or add items by hand below.", true); return; }
+  const btn = $("#readbtn"); btn.disabled = true;
+  setReadStatus(`<span class="spinner"></span>Preparing the invoice…`);
+  try {
+    const lim = await sample.limits().catch(() => null);
+    const maxImg = lim?.images?.maxCount || 0;
+    const okTypes = lim?.images?.mediaTypes || ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    let images = [], pdfText = "";
+    for (const f of files) {
+      if (f.pdf) {
+        const r = await pdfToImages(f.file, Math.max(0, Math.min(4, maxImg - images.length)));
+        images.push(...r.images); if (r.text) pdfText += "\n" + r.text;
+      } else if (images.length < maxImg) {
+        images.push(okTypes.includes(f.file.type) ? f.file : await toJpeg(f.file));
+      }
+    }
+    if (!maxImg && files.some(f => !f.pdf) && !text) { setReadStatus("This view can't send pictures to Claude. Paste the invoice text instead.", true); return; }
+    const existing = itemsArr().slice(0, 300).map(i => "- " + i.name + (i.sku ? ` [${i.sku}]` : "")).join("\n");
+    const prompt = `You are reading a supplier invoice or bill for a small shop so its items can be added to stock.
+Reply with ONLY one JSON object, no other text, in this shape:
+{"supplier": string|null, "invoiceNumber": string|null, "date": "YYYY-MM-DD"|null, "currency": "USD"|"LOCAL"|null, "lines": [{"name": string, "sku": string|null, "qty": number, "unitCost": number, "match": string|null}]}
+Rules:
+- One entry per product line. Skip tax, VAT, delivery, discount, deposit, subtotal and total lines.
+- "name": the product as a shopkeeper would call it, keep size/weight (e.g. "Ceramic mug, 12 oz"). Fix ALL-CAPS into normal case.
+- "qty": number of units received on that line.
+- "unitCost": cost per single unit before tax, as a plain number in the invoice's own currency (do not convert). If only a line total is shown, divide it by qty.
+- "currency": "USD" if amounts are in US dollars (US$, USD), "LOCAL" if they are in the shop's own currency (${cur()}), null if the invoice does not say. If the shop's own currency is the US dollar, use "LOCAL".
+- If a line is a case or pack and the invoice clearly says how many units are inside, give qty in single units and unitCost per single unit. Otherwise keep the line as written.
+- "match": if the line is clearly the same product as one in the existing item list, copy that existing name exactly; otherwise null.
+- If something can't be read, make your best reading; never invent lines that are not on the invoice.
+Existing items in the shop:
+${existing || "(none yet)"}
+${images.length ? `\nThe invoice is in the attached image${images.length > 1 ? "s, pages in order" : ""}.` : ""}${pdfText ? `\nText extracted from the PDF (may be jumbled):\n${pdfText.slice(0, 15000)}` : ""}${text ? `\nInvoice text pasted by the shopkeeper:\n${text.slice(0, 20000)}` : ""}`;
+    setReadStatus(`<span class="spinner"></span>Claude is reading the invoice. This usually takes under a minute.`);
+    const opts = {}; if (images.length) opts.images = images;
+    const res = await sample.json(prompt, opts);
+    const lines = Array.isArray(res?.lines) ? res.lines : [];
+    if (!lines.length) { setReadStatus("No product lines were found. Try a clearer photo, or paste the text.", true); return; }
+    const det = String(res.currency || "").toUpperCase();
+    const icur = det === "USD" || det === "LOCAL" ? det : (state.settings.invoiceCurrency || "LOCAL");
+    const fx = icur === "USD" ? rate() : 1;
+    review = {
+      supplier: String(res.supplier || ""), number: String(res.invoiceNumber || ""), date: String(res.date || ""), currency: icur, detected: det === "USD" || det === "LOCAL",
+      lines: lines.map(l => {
+        const m = (l.match && Object.values(state.items).find(i => i.name === l.match)) || findMatch(l.name, l.sku);
+        return { key: uid(), name: String(l.name || "").trim(), sku: String(l.sku || "").trim(), qty: Math.max(0, Math.round(n(l.qty))), orig: n(l.unitCost), cost: Math.round(n(l.unitCost) * fx * 100) / 100, markup: m && m.markup != null ? String(m.markup) : "", matchId: m ? m.id : null };
+      })
+    };
+    setReadStatus("");
+    renderReview();
+    $("#review").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {
+    console.error("Invoice reading failed", e);
+    const c = e && e.code;
+    const msg = c === "not_granted" ? "Claude wasn't allowed for this page. You can still add items by hand."
+      : c === "rate_limited" ? "Too many requests right now. Wait a minute and try again."
+      : c === "invalid_json" || c === "empty_completion" ? "Claude couldn't read a clear item list. Try a sharper photo or paste the text."
+      : c === "image_rejected" ? "One of the pictures couldn't be used. Try a JPG or PNG."
+      : c === "prompt_too_large" ? "The invoice is too long to read at once. Try fewer pages."
+      : c === "refused" ? "Claude couldn't read this file."
+      : (e && e.message === "load") ? "Couldn't open the PDF reader. Try a photo of the invoice instead."
+      : "Something went wrong reading the invoice. Try again.";
+    setReadStatus(msg, true);
+  } finally { btn.disabled = false; }
+}
+
+function renderReview() {
+  const el = $("#review");
+  if (!review) { el.innerHTML = ""; return; }
+  const total = review.lines.reduce((a, l) => a + n(l.qty) * n(l.cost), 0);
+  el.innerHTML = `<div class="panel">
+    <div><div class="eyebrow">Check before adding</div><h2>${review.lines.length} item${review.lines.length === 1 ? "" : "s"} found</h2></div>
+    <div class="grid3">
+      <label class="field" for="r-sup">Supplier<input class="input" id="r-sup" value="${esc(review.supplier)}"></label>
+      <label class="field" for="r-num">Invoice #<input class="input" id="r-num" value="${esc(review.number)}"></label>
+      <label class="field" for="r-date">Date<input class="input" id="r-date" value="${esc(review.date)}" placeholder="YYYY-MM-DD"></label>
+    </div>
+    <div class="grid2">
+      <label class="field" for="r-cur">Invoice currency<select class="input" id="r-cur"><option value="LOCAL" ${review.currency === "LOCAL" ? "selected" : ""}>Shop currency (${esc(cur())})</option><option value="USD" ${review.currency === "USD" ? "selected" : ""}>US dollars (US$)</option></select></label>
+      <label class="field" for="r-rate">1 US$ = ${esc(cur())}<input class="input num" id="r-rate" type="number" inputmode="decimal" step="0.01" min="0" value="${rate()}" ${review.currency === "USD" ? "" : "disabled"}></label>
+    </div>
+    <p class="note">${review.currency === "USD" ? `Costs converted from US dollars at ${esc(fmt(rate()))} per US$. Unit costs below are in your shop currency.` : "Costs are already in your shop currency."}${review.detected ? "" : " The invoice didn't say its currency, so check this."}</p>
+    ${review.lines.map(l => {
+      const m = l.matchId && state.items[l.matchId];
+      return `<div class="line" data-key="${l.key}">
+        <div class="line-head"><input class="input grow" data-f="name" id="n-${l.key}" value="${esc(l.name)}" aria-label="Item name"><button class="x" data-rmline="${l.key}" aria-label="Remove line">×</button></div>
+        <div>${m ? `<span class="badge match">Adds to “${esc(m.name)}” · ${n(m.qty)} in stock now</span>` : `<span class="badge new">New item</span>`}</div>
+        <div class="grid3">
+          <label class="field" for="q-${l.key}">Qty<input class="input num" data-f="qty" id="q-${l.key}" type="number" inputmode="numeric" min="0" value="${l.qty}"></label>
+          <label class="field" for="c-${l.key}">Unit cost<input class="input num" data-f="cost" id="c-${l.key}" type="number" inputmode="decimal" min="0" step="0.01" value="${l.cost}"></label>
+          <label class="field" for="m-${l.key}">Markup %<input class="input num" data-f="markup" id="m-${l.key}" type="number" inputmode="decimal" step="0.5" value="${esc(l.markup)}" placeholder="${n(state.settings.defaultMarkup)}"></label>
+        </div>
+        <div class="calc" data-calc="${l.key}"></div>
+      </div>`;
+    }).join("")}
+    <div class="pricebox"><span class="small muted">Invoice cost</span><span class="money" id="r-total">${fmt(total)}</span></div>
+    <button class="btn primary wide" id="r-commit" ${readOnly ? "disabled" : ""}>Add ${review.lines.length} item${review.lines.length === 1 ? "" : "s"} to stock</button>
+    <button class="btn ghost wide" id="r-cancel">Discard</button>
+  </div>`;
+  review.lines.forEach(updCalc);
+}
+function updCalc(l) {
+  const el = document.querySelector(`[data-calc="${l.key}"]`); if (!el) return;
+  const mk = l.markup === "" ? n(state.settings.defaultMarkup) : n(l.markup);
+  el.innerHTML = `Sells for <b>${fmt(priceFor(l.cost, mk))}</b> each · line cost ${fmt(n(l.qty) * n(l.cost))}${review.currency === "USD" ? ` · invoice ${usd(l.orig)} each` : ""}`;
+  const t = $("#r-total"); if (t) t.textContent = fmt(review.lines.reduce((a, x) => a + n(x.qty) * n(x.cost), 0));
+}
+async function commitReview() {
+  if (!review) return;
+  const btn = $("#r-commit"); btn.disabled = true;
+  const sup = $("#r-sup").value.trim(), num = $("#r-num").value.trim(), date = $("#r-date").value.trim();
+  const lines = review.lines.filter(l => l.name.trim() && n(l.qty) > 0);
+  let added = 0, updated = 0;
+  const rec = [];
+  try {
+    for (const l of lines) {
+      const mk = l.markup === "" ? null : n(l.markup);
+      const ex = l.matchId && state.items[l.matchId];
+      if (ex) {
+        await store.put("items", ex.id, { ...ex, qty: n(ex.qty) + n(l.qty), cost: n(l.cost), markup: mk, supplier: sup || ex.supplier || "", sku: ex.sku || l.sku, updatedAt: Date.now() });
+        rec.push({ itemId: ex.id, name: ex.name, qty: n(l.qty), cost: n(l.cost) });
+        updated++;
+      } else {
+        const again = findMatch(l.name, l.sku); // two lines of the same new product
+        if (again) { await store.put("items", again.id, { ...again, qty: n(again.qty) + n(l.qty), cost: n(l.cost) }); rec.push({ itemId: again.id, name: again.name, qty: n(l.qty), cost: n(l.cost) }); updated++; continue; }
+        const nid = uid();
+        rec.push({ itemId: nid, name: l.name.trim(), qty: n(l.qty), cost: n(l.cost) });
+        await store.put("items", nid, { name: l.name.trim(), sku: l.sku, supplier: sup, cost: n(l.cost), markup: mk, qty: n(l.qty), soldQty: 0, soldRevenue: 0, soldCost: 0, createdAt: Date.now(), updatedAt: Date.now() });
+        added++;
+      }
+    }
+    await store.put("invoices", uid(), { supplier: sup, number: num, date, lines: lines.length, items: rec, freight: 0, total: lines.reduce((a, l) => a + n(l.qty) * n(l.cost), 0), currency: review.currency, rate: review.currency === "USD" ? rate() : 1, totalOriginal: lines.reduce((a, l) => a + n(l.qty) * n(l.orig), 0), at: Date.now() });
+    review = null; files.forEach(f => f.url && URL.revokeObjectURL(f.url)); files = []; renderThumbs(); $("#invtext").value = "";
+    renderReview();
+    toast(`${added} new item${added === 1 ? "" : "s"}, ${updated} restocked`);
+    show("stock");
+  } catch (e) { btn.disabled = false; }
+}
+
+/* ---------- freight & clearing ---------- */
+const r2 = v => Math.round(v * 100) / 100;
+function setRc(t) {
+  rcTab = t;
+  document.querySelectorAll("#rcseg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rc === t)));
+  $("#rc-stock").hidden = t !== "stock"; $("#rc-freight").hidden = t !== "freight";
+  if (t === "freight") renderFreight();
+}
+const frInvoices = () => Object.values(state.invoices).filter(v => Array.isArray(v.items) && v.items.length).sort((a, b) => b.at - a.at);
+function frTotalG() { const a = n($("#fr-amt").value); return $("#fr-cur").value === "USD" ? a * rate() : a; }
+function frAlloc() {
+  const total = frTotalG();
+  const lines = frInvoices().filter(v => frSel.has(v.id)).flatMap(v => v.items.map(l => ({ ...l, invId: v.id })));
+  const base = lines.reduce((a, l) => a + (frMethod === "value" ? n(l.qty) * n(l.cost) : n(l.qty)), 0);
+  if (!total || !base) return { total, lines: [], base };
+  return { total, base, lines: lines.map(l => { const w = frMethod === "value" ? n(l.qty) * n(l.cost) : n(l.qty); const share = total * w / base; return { ...l, share, perUnit: n(l.qty) ? share / n(l.qty) : 0 }; }) };
+}
+function renderFreight() {
+  const inv = frInvoices();
+  for (const id of [...frSel]) if (!state.invoices[id]) frSel.delete(id);
+  $("#fr-inv").innerHTML = inv.length ? `<div class="salelist">${inv.slice(0, 40).map(v => `<label class="sale" style="grid-template-columns:auto 1fr auto;cursor:pointer">
+      <input type="checkbox" data-frinv="${esc(v.id)}" ${frSel.has(v.id) ? "checked" : ""} style="width:22px;height:22px;accent-color:var(--accent)">
+      <span style="min-width:0"><span style="font-weight:600;overflow-wrap:anywhere">${esc(v.supplier || "Supplier not named")}${v.number ? ` · #${esc(v.number)}` : ""}</span><br><span class="small muted">${esc(v.date || new Date(v.at).toLocaleDateString())} · ${v.items.length} item${v.items.length === 1 ? "" : "s"}${n(v.freight) > 0 ? ` · freight already ${fmt(n(v.freight))}` : ""}</span></span>
+      <span class="money small">${fmt(n(v.total))}</span></label>`).join("")}</div>`
+    : `<p class="muted small">Receive a supplier invoice first. Invoices received from now on can take freight.</p>`;
+  document.querySelectorAll("#fr-method button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === frMethod)));
+  $("#fr-mnote").textContent = frMethod === "value"
+    ? "Each item takes a share in line with what it cost. Good when items are a similar size."
+    : "Every unit takes an equal share. Good when items are about the same size and weight.";
+  frPreview();
+  renderFrHist();
+}
+function frPreview() {
+  const a = frAlloc(), host = $("#fr-preview"), btn = $("#fr-apply");
+  btn.disabled = readOnly || !a.lines.length;
+  if (!a.total) { host.innerHTML = `<p class="muted small">Enter the bill total to see the split.</p>`; return; }
+  if (!a.lines.length) { host.innerHTML = `<p class="muted small">Tick at least one invoice.</p>`; return; }
+  const agg = {};
+  for (const l of a.lines) { const g = agg[l.itemId] || (agg[l.itemId] = { name: (state.items[l.itemId] || {}).name || l.name, qty: 0, share: 0, perUnit: 0, exists: !!state.items[l.itemId] }); g.qty += n(l.qty); g.share += l.share; g.perUnit += l.perUnit; }
+  host.innerHTML = `<div class="salelist">${Object.entries(agg).map(([id, g]) => {
+    const it = state.items[id];
+    const oldC = it ? n(it.cost) : 0, newC = r2(oldC + g.perUnit);
+    return `<div class="sale" style="grid-template-columns:1fr">
+      <div style="min-width:0;display:flex;flex-direction:column;gap:2px"><div style="font-weight:600;overflow-wrap:anywhere">${esc(g.name)}</div>
+      <div class="small muted">${g.qty} units · ${fmt(r2(g.share))} freight · +${fmt(r2(g.perUnit))} each</div>
+      ${it ? `<div class="small">Cost <span class="money">${fmt(oldC)}</span> → <b class="money">${fmt(newC)}</b> · sells for <b class="money">${fmt(priceFor(newC, markupOf(it)))}</b></div>` : `<div class="small muted">Item deleted, skipped</div>`}</div></div>`;
+  }).join("")}</div>
+  <div class="pricebox"><span class="small muted">Total shared</span><span class="money">${fmt(r2(a.total))}</span></div>`;
+}
+async function applyFreight() {
+  const a = frAlloc(); if (!a.lines.length) return;
+  const btn = $("#fr-apply"); btn.disabled = true; btn.textContent = "Adding…";
+  const allocs = a.lines.map(l => ({ itemId: l.itemId, name: l.name, invId: l.invId, qty: n(l.qty), share: r2(l.share), perUnit: r2(l.perUnit) }));
+  try {
+    for (const al of allocs) { const it = state.items[al.itemId]; if (it) await store.put("items", it.id, { ...it, cost: r2(n(it.cost) + al.perUnit), updatedAt: Date.now() }); }
+    for (const id of frSel) { const v = state.invoices[id]; if (!v) continue; const add = allocs.filter(x => x.invId === id).reduce((s, x) => s + x.share, 0); await store.put("invoices", id, { ...v, freight: r2(n(v.freight) + add) }); }
+    await store.put("freight", uid(), { ref: $("#fr-ref").value.trim(), amount: n($("#fr-amt").value), currency: $("#fr-cur").value, rate: $("#fr-cur").value === "USD" ? rate() : 1, totalG: r2(a.total), method: frMethod, invoiceIds: [...frSel], allocs, at: Date.now() });
+    toast(`Freight added · ${fmt(r2(a.total))} across ${new Set(allocs.map(x => x.itemId)).size} items`);
+    frSel = new Set(); $("#fr-amt").value = ""; $("#fr-ref").value = ""; frFiles.forEach(f => f.url && URL.revokeObjectURL(f.url)); frFiles = []; renderFrThumbs(); $("#fr-charges").hidden = true;
+    renderFreight();
+  } catch (e) {} finally { btn.textContent = "Add to item costs"; }
+}
+async function removeFreight(id) {
+  const fr = state.freight[id]; if (!fr) return;
+  try {
+    for (const al of fr.allocs || []) { const it = state.items[al.itemId]; if (it) await store.put("items", it.id, { ...it, cost: Math.max(0, r2(n(it.cost) - n(al.perUnit))) }); }
+    for (const invId of fr.invoiceIds || []) { const v = state.invoices[invId]; if (!v) continue; const sub = (fr.allocs || []).filter(x => x.invId === invId).reduce((s, x) => s + n(x.share), 0); await store.put("invoices", invId, { ...v, freight: Math.max(0, r2(n(v.freight) - sub)) }); }
+    await store.del("freight", id);
+    toast("Freight removed from item costs");
+  } catch (e) {}
+}
+function renderFrHist() {
+  const list = Object.values(state.freight).sort((a, b) => b.at - a.at).slice(0, 10);
+  const el = $("#frhist"); el.hidden = !list.length;
+  el.innerHTML = `<h3>Freight added</h3><div class="salelist">${list.map(f => `<div class="sale">
+    <div style="min-width:0"><div style="font-weight:600;overflow-wrap:anywhere">${esc(f.ref || "Freight bill")}</div><div class="small muted">${new Date(f.at).toLocaleDateString()} · ${f.method === "qty" ? "by quantity" : "by value"}${f.currency === "USD" ? ` · ${usd(f.amount)} at ${f.rate}` : ""}</div></div>
+    <span class="money">${fmt(n(f.totalG))}</span>
+    ${readOnly ? "" : `<button class="btn sm ghost" data-frdel="${esc(f.id)}">Remove</button>`}</div>`).join("")}</div>`;
+}
+function renderFrThumbs() { $("#frthumbs").innerHTML = frFiles.map((f, i) => `<div class="thumb">${f.url ? `<img src="${f.url}" alt="">` : esc(f.file.name)}<button data-frrm="${i}" aria-label="Remove">×</button></div>`).join(""); }
+function setFrStatus(html, err) { const el = $("#frstatus"); el.hidden = !html; el.className = "status" + (err ? " err" : ""); el.innerHTML = html || ""; }
+async function readFreight() {
+  if (!frFiles.length) { setFrStatus("Add a photo or PDF of the bill, or type the total below.", true); return; }
+  if (!sample) { setFrStatus("Reading bills needs Claude. Open this page in the Claude app, or type the total below.", true); return; }
+  const btn = $("#frread"); btn.disabled = true;
+  setFrStatus(`<span class="spinner"></span>Claude is reading the bill…`);
+  try {
+    const lim = await sample.limits().catch(() => null);
+    const maxImg = lim?.images?.maxCount || 0;
+    const okTypes = lim?.images?.mediaTypes || ["image/jpeg", "image/png", "image/webp", "image/gif"];
+    let images = [], pdfText = "";
+    for (const f of frFiles) {
+      if (f.pdf) { const r = await pdfToImages(f.file, Math.max(0, Math.min(4, maxImg - images.length))); images.push(...r.images); if (r.text) pdfText += "\n" + r.text; }
+      else if (images.length < maxImg) images.push(okTypes.includes(f.file.type) ? f.file : await toJpeg(f.file));
+    }
+    const invs = frInvoices().slice(0, 40).map(v => `- id ${v.id}: ${v.supplier || "?"} #${v.number || "?"} dated ${v.date || "?"}`).join("\n");
+    const prompt = `You are reading a freight, shipping, customs or broker bill for a small shop that imports goods. The shop's own currency is ${cur()}; use "LOCAL" for amounts in it and "USD" for US dollars.
+Reply with ONLY one JSON object:
+{"reference": string|null, "currency": "USD"|"LOCAL"|null, "total": number, "charges": [{"description": string, "amount": number}], "invoiceIds": [string]}
+Rules:
+- "total": the full amount the shop pays on this bill for getting the goods to it: freight, handling, insurance, customs duty, VAT/taxes, brokerage, delivery. Use the bill's grand total. Plain number in the bill's own currency, no conversion.
+- "charges": the separate charges listed on the bill, in the same currency.
+- "reference": carrier name plus bill, airway bill or bill of lading number, short.
+- "invoiceIds": ids from the list below whose supplier name or invoice number appears on this bill; empty array if none clearly match.
+Supplier invoices the shop has received:
+${invs || "(none)"}
+${images.length ? "The bill is in the attached image(s)." : ""}${pdfText ? `\nText from the PDF:\n${pdfText.slice(0, 15000)}` : ""}`;
+    const opts = {}; if (images.length) opts.images = images;
+    const res = await sample.json(prompt, opts);
+    if (!n(res?.total)) { setFrStatus("Couldn't find a total on the bill. Type it in below.", true); return; }
+    $("#fr-amt").value = r2(n(res.total));
+    const c = String(res.currency || "").toUpperCase(); if (c === "USD" || c === "LOCAL") $("#fr-cur").value = c;
+    if (res.reference) $("#fr-ref").value = String(res.reference);
+    (Array.isArray(res.invoiceIds) ? res.invoiceIds : []).forEach(id => { if (state.invoices[id]) frSel.add(String(id)); });
+    const ch = Array.isArray(res.charges) ? res.charges : [];
+    const cs = $("#fr-charges"); cs.hidden = !ch.length;
+    cs.textContent = ch.length ? "On the bill: " + ch.map(x => `${x.description} ${n(x.amount).toLocaleString("en-US", { maximumFractionDigits: 2 })}`).join(" · ") + ". Remove anything that isn't for these goods from the total." : "";
+    setFrStatus(c === "USD" || c === "LOCAL" ? "" : "The bill didn't say its currency. Check the currency below.", !(c === "USD" || c === "LOCAL"));
+    renderFreight();
+  } catch (e) {
+    const c = e && e.code;
+    setFrStatus(c === "not_granted" ? "Claude wasn't allowed for this page. Type the total below." : c === "rate_limited" ? "Too many requests right now. Wait a minute and try again." : "Couldn't read the bill. Try a clearer photo, or type the total below.", true);
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- demo shop: product illustrations (drawn in code, no outside images) ---------- */
+const DEMO_ART = {
+  coffee: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#f2e4d3'/><ellipse cx='200' cy='338' rx='112' ry='16' fill='#000' opacity='.12'/><path d='M120 120 L280 120 L292 330 Q200 346 108 330 Z' fill='#b98a5c'/><path d='M120 120 L280 120 L272 96 L128 96 Z' fill='#a07447'/><path d='M128 96 L272 96' stroke='#7f5a35' stroke-width='6'/><rect x='146' y='170' width='108' height='118' rx='10' fill='#fbf6ee'/><ellipse cx='200' cy='214' rx='22' ry='30' fill='#5b3a22' transform='rotate(-25 200 214)'/><path d='M190 192 Q206 214 194 238' stroke='#fbf6ee' stroke-width='4' fill='none'/><rect x='166' y='256' width='68' height='8' rx='4' fill='#5b3a22'/><rect x='178' y='270' width='44' height='6' rx='3' fill='#c9a888'/></svg>`,
+  mug: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#dde8f4'/><ellipse cx='190' cy='320' rx='108' ry='15' fill='#000' opacity='.12'/><path d='M268 170 a46 46 0 1 1 0 92' stroke='#f4f2ec' stroke-width='22' fill='none'/><path d='M268 170 a46 46 0 1 1 0 92' stroke='#d9d5ca' stroke-width='6' fill='none' transform='translate(4 4)' opacity='.6'/><rect x='108' y='122' width='164' height='196' rx='22' fill='#f7f5ef'/><rect x='108' y='186' width='164' height='22' fill='#2f6fb5'/><rect x='108' y='218' width='164' height='8' fill='#2f6fb5' opacity='.55'/><ellipse cx='190' cy='124' rx='82' ry='14' fill='#e6e2d8'/><ellipse cx='190' cy='126' rx='70' ry='9' fill='#6b4428'/><path d='M168 96 q10 -16 0 -32 M204 98 q10 -16 0 -32' stroke='#9fb3c8' stroke-width='6' fill='none' stroke-linecap='round'/></svg>`,
+  candle: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#ece0ef'/><ellipse cx='200' cy='330' rx='100' ry='15' fill='#000' opacity='.12'/><rect x='118' y='148' width='164' height='184' rx='26' fill='#cdb8a2' opacity='.55'/><rect x='126' y='176' width='148' height='150' rx='20' fill='#f6efe3'/><rect x='118' y='212' width='164' height='72' fill='#3c3a48'/><rect x='150' y='236' width='100' height='8' rx='4' fill='#f0e2c8'/><rect x='166' y='252' width='68' height='6' rx='3' fill='#a79fb8'/><rect x='197' y='130' width='6' height='34' rx='3' fill='#3a2c22'/><path d='M200 70 C222 100 220 126 200 132 C180 126 178 100 200 70 Z' fill='#ffb236'/><path d='M200 94 C210 110 208 124 200 126 C192 124 190 110 200 94 Z' fill='#fff1b8'/></svg>`,
+  notebook: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#e1ede0'/><ellipse cx='200' cy='336' rx='118' ry='15' fill='#000' opacity='.12'/><rect x='118' y='80' width='176' height='250' rx='10' fill='#f3efe4'/><rect x='108' y='74' width='176' height='250' rx='10' fill='#5f8a6a'/><rect x='108' y='74' width='18' height='250' fill='#4d7558'/><rect x='250' y='74' width='10' height='250' fill='#2d3b33'/><rect x='150' y='132' width='84' height='52' rx='6' fill='#f3efe4'/><rect x='162' y='148' width='60' height='6' rx='3' fill='#5f8a6a'/><rect x='170' y='162' width='44' height='5' rx='2.5' fill='#a9c0ae'/><path d='M244 324 l0 34 l10 -10 l10 10 l0 -34 Z' fill='#d7843b'/></svg>`,
+  tote: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#f5eed8'/><ellipse cx='200' cy='344' rx='120' ry='15' fill='#000' opacity='.12'/><path d='M160 150 C160 70 240 70 240 150' stroke='#c8b48c' stroke-width='14' fill='none'/><path d='M122 150 L278 150 L296 342 L104 342 Z' fill='#ece0c0'/><path d='M122 150 L278 150 L280 168 L120 168 Z' fill='#d9caa2'/><circle cx='200' cy='252' r='46' fill='#e2654a'/><path d='M176 252 q24 -40 48 0 q-24 40 -48 0 Z' fill='#f5eed8'/><circle cx='200' cy='252' r='8' fill='#e2654a'/></svg>`,
+  bottle: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#d9eeec'/><ellipse cx='200' cy='346' rx='76' ry='13' fill='#000' opacity='.12'/><rect x='176' y='52' width='48' height='40' rx='10' fill='#22323d'/><rect x='186' y='38' width='28' height='22' rx='11' fill='#22323d'/><path d='M170 92 L230 92 L252 132 L252 324 Q252 344 232 344 L168 344 Q148 344 148 324 L148 132 Z' fill='#2f7d86'/><path d='M166 140 L166 320' stroke='#7fc1c6' stroke-width='12' stroke-linecap='round' opacity='.7'/><rect x='148' y='212' width='104' height='34' fill='#f2c14e'/></svg>`,
+  honey: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#fbead0'/><ellipse cx='200' cy='334' rx='98' ry='14' fill='#000' opacity='.12'/><rect x='134' y='96' width='132' height='40' rx='8' fill='#8a6a3d'/><path d='M134 112 h132' stroke='#6e532e' stroke-width='5'/><path d='M126 136 H274 Q290 136 290 156 V310 Q290 332 268 332 H132 Q110 332 110 310 V156 Q110 136 126 136 Z' fill='#e5a12a'/><path d='M132 156 V306' stroke='#f6cf72' stroke-width='12' stroke-linecap='round' opacity='.8'/><rect x='134' y='190' width='132' height='86' rx='8' fill='#fff7e6'/><path d='M200 206 l18 10 v22 l-18 10 l-18 -10 v-22 Z' fill='#e5a12a'/><rect x='168' y='258' width='64' height='6' rx='3' fill='#8a6a3d'/></svg>`,
+  soap: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#e4efdc'/><ellipse cx='200' cy='292' rx='132' ry='17' fill='#000' opacity='.12'/><rect x='84' y='176' width='232' height='112' rx='34' fill='#b9d29a'/><rect x='84' y='162' width='232' height='108' rx='34' fill='#d3e6bb'/><rect x='118' y='186' width='164' height='60' rx='22' fill='none' stroke='#a9c58a' stroke-width='5'/><path d='M178 218 q22 -34 44 0 q-22 22 -44 0 Z' fill='#7ea65a'/><path d='M200 208 v26' stroke='#d3e6bb' stroke-width='3'/><circle cx='292' cy='124' r='16' fill='#fff' opacity='.85'/><circle cx='318' cy='98' r='9' fill='#fff' opacity='.75'/><circle cx='270' cy='96' r='6' fill='#fff' opacity='.7'/></svg>`,
+  beanie: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#f3ded9'/><ellipse cx='200' cy='322' rx='122' ry='15' fill='#000' opacity='.12'/><circle cx='200' cy='92' r='34' fill='#f6efe6'/><path d='M96 250 C96 140 304 140 304 250 Z' fill='#c4493d'/><path d='M140 162 C150 200 152 230 150 250 M200 140 V250 M260 162 C250 200 248 230 250 250' stroke='#a93a30' stroke-width='5' fill='none'/><rect x='86' y='238' width='228' height='76' rx='14' fill='#d4584b'/><path d='M110 244 V308 M134 244 V308 M158 244 V308 M182 244 V308 M206 244 V308 M230 244 V308 M254 244 V308 M278 244 V308' stroke='#b9463b' stroke-width='6'/></svg>`,
+  sunglasses: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><rect width='400' height='400' fill='#e1e7f3'/><ellipse cx='200' cy='278' rx='138' ry='14' fill='#000' opacity='.1'/><defs><linearGradient id='l' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3b4a6b'/><stop offset='1' stop-color='#c77a52'/></linearGradient></defs><path d='M70 176 L52 150 M330 176 L348 150' stroke='#1d2333' stroke-width='10' stroke-linecap='round'/><rect x='66' y='164' width='118' height='92' rx='40' fill='url(#l)' stroke='#1d2333' stroke-width='12'/><rect x='216' y='164' width='118' height='92' rx='40' fill='url(#l)' stroke='#1d2333' stroke-width='12'/><path d='M184 192 Q200 176 216 192' stroke='#1d2333' stroke-width='12' fill='none'/><path d='M94 186 l30 -10 M244 186 l30 -10' stroke='#fff' stroke-width='8' stroke-linecap='round' opacity='.5'/></svg>`
+};
+const artURL = k => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(DEMO_ART[k]);
+
+/* ---------- examples & data ---------- */
+const DEMO_ITEMS = [
+  // [name, sku, art, unit cost, markup (null = default), received, weekly sales weight, supplier]
+  ["Single-origin coffee beans, 340 g", "CF-340", "coffee", 7.20, 60, 48, 9, 0],
+  ["Ceramic mug, 12 oz", "MG-12", "mug", 4.50, null, 36, 6, 0],
+  ["Soy wax candle, cedar", "CN-CED", "candle", 6.80, 75, 30, 5, 0],
+  ["Linen notebook, A5", "NB-A5", "notebook", 3.90, 70, 30, 4, 0],
+  ["Canvas tote bag", "TB-01", "tote", 5.25, 60, 24, 3, 0],
+  ["Steel water bottle, 750 ml", "WB-750", "bottle", 9.40, 45, 18, 4, 1],
+  ["Wildflower honey, 250 g", "HN-250", "honey", 5.10, 50, 24, 5, 1],
+  ["Olive oil soap bar", "SP-OL", "soap", 2.30, 90, 40, 6, 1],
+  ["Wool beanie", "BN-WL", "beanie", 8.60, 55, 12, 2, 1],
+  ["Polarised sunglasses", "SG-PL", "sunglasses", 11.20, 80, 8, 3, 1]
+];
+const DEMO_SUPPLIERS = ["Bayside Wholesale Co. (example)", "Coastline Supply (example)"];
+async function loadExamples() {
+  const btn = $("#examplebtn"); if (btn) btn.disabled = true;
+  toast("Adding example shop…");
+  try {
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const start = Date.now() - 31 * 864e5;
+    const items = DEMO_ITEMS.map(([name, sku, art, cost, markup, recv, w, sup]) => ({ id: uid(), name: name + " (example)", sku, photoData: artURL(art), photo: null, cost, markup, recv, qty: recv, w, supplier: DEMO_SUPPLIERS[sup], soldQty: 0, soldRevenue: 0, soldCost: 0 }));
+    // 30 days of sales, heavier on weekends
+    const days = {};
+    for (let d = 29; d >= 0; d--) {
+      const dt = new Date(Date.now() - d * 864e5); dt.setHours(9, 0, 0, 0);
+      const key = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+      const weekend = dt.getDay() === 0 || dt.getDay() === 6;
+      const lines = [];
+      for (const it of items) {
+        const expect = it.w / 7 * (weekend ? 1.6 : 0.85);
+        let q = 0; for (let k = 0; k < 4; k++) if (rnd() < expect / 4) q++;
+        q = Math.min(q, it.qty - (it.w <= 3 ? 0 : 1)); // keep most items in stock
+        if (q <= 0) continue;
+        const price = priceFor(it.cost, it.markup ?? n(state.settings.defaultMarkup));
+        it.qty -= q; it.soldQty += q; it.soldRevenue += price * q; it.soldCost += it.cost * q;
+        lines.push({ sid: uid(), itemId: it.id, name: it.name, qty: q, price, cost: it.cost, at: Math.min(Date.now() - 6e4, dt.getTime() + Math.floor(rnd() * 9) * 3600e3 + Math.floor(rnd() * 60) * 6e4) });
+      }
+      if (lines.length) days[key] = { date: key, lines: lines.sort((a, b) => a.at - b.at) };
+    }
+    for (const it of items) {
+      const { id, recv, w, ...doc } = it;
+      await store.put("items", id, { ...doc, createdAt: start, updatedAt: Date.now() });
+    }
+    for (const [key, d] of Object.entries(days)) {
+      const ex = state.days[key];
+      await store.put("days", key, { date: key, lines: [...((ex && ex.lines) || []), ...d.lines] });
+    }
+    for (let s = 0; s < 2; s++) {
+      const rec = items.filter((_, i) => DEMO_ITEMS[i][7] === s).map(it => ({ itemId: it.id, name: it.name, qty: it.recv, cost: it.cost }));
+      await store.put("invoices", uid(), { supplier: DEMO_SUPPLIERS[s], number: s ? "CS-20417" : "BW-1188", date: new Date(start + s * 864e5).toISOString().slice(0, 10), lines: rec.length, items: rec, freight: 0, total: r2(rec.reduce((a, l) => a + l.qty * l.cost, 0)), currency: "LOCAL", rate: 1, at: start + s * 864e5 });
+    }
+    toast("Example shop added. Clear it in Settings when you're ready.");
+  } catch (e) {} finally { if (btn) btn.disabled = false; render(); }
+}
+
+/* ---------- shop name & logo ---------- */
+const BOX_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 7l8-4 8 4-8 4z"/><path d="M4 7v10l8 4 8-4V7M12 11v10"/></svg>`;
+const shopName = () => (state.settings.shopName || "").trim() || "Stockroom";
+function applyBrand() {
+  const s = state.settings;
+  const logo = s.logo && /^data:image\/(png|jpeg|webp);base64,/.test(s.logo) ? s.logo : "";
+  $("#brandlogo").innerHTML = logo ? `<img src="${logo}" alt="">` : BOX_SVG;
+  $("#brandname").textContent = shopName();
+  $("#brandname").hidden = !!logo && !!s.logoOnly;
+  document.title = shopName() === "Stockroom" ? "Stockroom" : shopName() + " · Stockroom";
+  $("#showlogo").innerHTML = logo ? `<img src="${logo}" alt="${esc(shopName())}">` : `<b>${esc(shopName())}</b>`;
+  $("#showsub").textContent = "Prices in " + cur();
+}
+async function pickLogo(file) {
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const k = Math.min(1, 360 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    const data = c.toDataURL("image/png");
+    await store.settings({ logo: data.length < 200000 ? data : c.toDataURL("image/jpeg", 0.85) });
+    toast("Logo updated");
+  } catch (e) { toast("Couldn't use that picture. Try a PNG or JPG."); }
+}
+
+/* ---------- backup & restore ---------- */
+async function saveBackup() {
+  const data = { app: "stockroom", version: 1, exportedAt: new Date().toISOString(), settings: state.settings, items: state.items, days: state.days, invoices: state.invoices, freight: state.freight };
+  const text = JSON.stringify(data);
+  const filename = `stockroom-backup-${today()}.json`;
+  try {
+    const dl = window.claude && claude.use ? await claude.use("downloads").catch(() => null) : null;
+    if (dl) { await dl.save({ filename, data: new Blob([text], { type: "application/json" }) }); toast("Backup saved"); return; }
+  } catch (e) { if (e && e.code && e.code !== "not_granted") { toast("Backup wasn't saved."); return; } }
+  try {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = filename;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast("Backup downloaded");
+  } catch (e) { toast("This view can't save files."); }
+}
+async function restoreBackup(file) {
+  let d;
+  try { d = JSON.parse(await file.text()); } catch (e) { toast("That file isn't a Stockroom backup."); return; }
+  if (!d || d.app !== "stockroom" || typeof d.items !== "object") { toast("That file isn't a Stockroom backup."); return; }
+  const note = $("#clearnote");
+  note.hidden = false; note.textContent = "Restoring…";
+  try {
+    await store.settings({ ...(d.settings || {}) });
+    for (const col of ["items", "days", "invoices", "freight"]) for (const [id, doc] of Object.entries(d[col] || {})) await store.put(col, id, doc);
+    note.textContent = `Restored ${Object.keys(d.items || {}).length} items and ${Object.keys(d.days || {}).length} days of sales from ${String(d.exportedAt || "").slice(0, 10)}.`;
+  } catch (e) { note.textContent = "Restore stopped part way. Try again."; }
+}
+
+async function clearAll() {
+  const btn = $("#clearbtn");
+  if (!btn.classList.contains("armed")) { btn.classList.add("armed"); btn.textContent = "Tap again to delete everything"; setTimeout(() => { btn.classList.remove("armed"); btn.textContent = "Clear all data"; }, 3500); return; }
+  btn.classList.remove("armed"); btn.disabled = true; btn.textContent = "Clearing…";
+  try {
+    for (const col of ["items", "days", "invoices", "freight"]) for (const id of Object.keys(state[col])) await store.del(col, id);
+    sel = {}; toast("All stock and sales cleared");
+  } catch (e) {} finally { btn.disabled = false; btn.textContent = "Clear all data"; }
+}
+async function copyCSV() {
+  const rows = [["Item", "Code", "Supplier", "In stock", "Unit cost", "Markup %", "Selling price", "Stock value at cost", "Units sold"]]
+    .concat(itemsArr().map(i => [i.name, i.sku || "", i.supplier || "", n(i.qty), n(i.cost).toFixed(2), markupOf(i), priceOf(i).toFixed(2), (Math.max(0, n(i.qty)) * n(i.cost)).toFixed(2), n(i.soldQty)]));
+  const csv = rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n");
+  try { await navigator.clipboard.writeText(csv); toast("Stock list copied. Paste it into a spreadsheet."); }
+  catch (e) { toast("Copy isn't allowed here."); }
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const rc = e.target.closest("[data-rc]"); if (rc) return setRc(rc.dataset.rc);
+  const fm = e.target.closest("#fr-method [data-m]"); if (fm) { frMethod = fm.dataset.m; return renderFreight(); }
+  const frd = e.target.closest("[data-frdel]");
+  if (frd) {
+    if (!frd.classList.contains("armed")) { frd.classList.add("armed", "danger"); frd.textContent = "Confirm"; setTimeout(() => { if (frd.isConnected) { frd.classList.remove("armed", "danger"); frd.textContent = "Remove"; } }, 3000); return; }
+    return removeFreight(frd.dataset.frdel);
+  }
+  const frr = e.target.closest("[data-frrm]"); if (frr) { e.preventDefault(); const f = frFiles.splice(n(frr.dataset.frrm), 1)[0]; if (f?.url) URL.revokeObjectURL(f.url); return renderFrThumbs(); }
+  const ap = e.target.closest("[data-addphoto]");
+  if (ap) { e.stopPropagation(); photoTarget = ap.dataset.addphoto; $("#photopick").click(); return; }
+  const zz = e.target.closest("[data-zoom]");
+  if (zz) return zoom(zz.dataset.zoom);
+  const t = e.target.closest("[data-v],[data-go],[data-act],[data-edit],[data-step],[data-undo],[data-rm],[data-rmline],[data-f]");
+  if (!t) return;
+  if (t.matches(".tab")) return show(t.dataset.v);
+  if (t.dataset.go) return show(t.dataset.go);
+  if (t.dataset.act === "examples") return loadExamples();
+  if (t.dataset.edit) return openItem(t.dataset.edit);
+  if (t.dataset.step) { const id = t.dataset.id; setQty(id, sel[id] + n(t.dataset.step)); return render(); }
+  if (t.dataset.undo) {
+    if (!t.classList.contains("armed")) { t.classList.add("armed", "danger"); t.textContent = "Confirm"; setTimeout(() => { if (t.isConnected) { t.classList.remove("armed", "danger"); t.textContent = "Undo"; } }, 3000); return; }
+    const [d, s] = t.dataset.undo.split("|"); return undoSale(d, s);
+  }
+  if (t.dataset.rm) { const f = files.splice(n(t.dataset.rm), 1)[0]; if (f?.url) URL.revokeObjectURL(f.url); e.preventDefault(); return renderThumbs(); }
+  if (t.dataset.rmline) { review.lines = review.lines.filter(l => l.key !== t.dataset.rmline); if (!review.lines.length) review = null; return renderReview(); }
+  if (t.closest("#filters") && t.dataset.f) { filter = t.dataset.f; document.querySelectorAll("#filters .chip").forEach(c => c.setAttribute("aria-pressed", String(c === t))); return render(); }
+});
+document.addEventListener("change", e => {
+  if (e.target.dataset.frinv) { if (e.target.checked) frSel.add(e.target.dataset.frinv); else frSel.delete(e.target.dataset.frinv); frPreview(); }
+  if (e.target.dataset.tick) tick(e.target.dataset.tick, e.target.checked);
+  if (e.target.dataset.qty) { setQty(e.target.dataset.qty, e.target.value); render(); }
+});
+$("#review").addEventListener("input", e => {
+  const f = e.target.dataset.f, box = e.target.closest(".line"); if (!f || !box || !review) return;
+  const l = review.lines.find(x => x.key === box.dataset.key); if (!l) return;
+  l[f] = f === "qty" ? Math.max(0, Math.round(n(e.target.value))) : f === "cost" ? n(e.target.value) : e.target.value;
+  if (f === "cost") l.orig = review.currency === "USD" ? n(e.target.value) / rate() : n(e.target.value);
+  updCalc(l);
+});
+function reconvert() {
+  const fx = review.currency === "USD" ? rate() : 1;
+  review.lines.forEach(l => { l.cost = Math.round(n(l.orig) * fx * 100) / 100; });
+}
+$("#review").addEventListener("change", e => {
+  if (!review) return;
+  if (e.target.id === "r-cur") { review.currency = e.target.value; review.detected = true; reconvert(); renderReview(); }
+  if (e.target.id === "r-rate" && n(e.target.value) > 0) { store.settings({ usdRate: n(e.target.value) }); reconvert(); renderReview(); }
+});
+$("#review").addEventListener("click", e => {
+  if (e.target.id === "r-commit") commitReview();
+  if (e.target.id === "r-cancel") { review = null; renderReview(); }
+});
+$("#q").addEventListener("input", renderStock);
+$("#fr-amt").addEventListener("input", frPreview);
+$("#fr-cur").addEventListener("change", frPreview);
+$("#fr-apply").onclick = applyFreight;
+$("#frread").onclick = readFreight;
+$("#frfile").addEventListener("change", e => {
+  for (const f of e.target.files) { const isImg = f.type.startsWith("image/"), isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name); if (isImg || isPdf) frFiles.push({ file: f, pdf: isPdf, url: isImg ? URL.createObjectURL(f) : null }); }
+  e.target.value = ""; renderFrThumbs();
+});
+$("#dq").addEventListener("input", renderDisplay);
+$("#d-instock").addEventListener("change", e => { showStockOnly = e.target.checked; renderDisplay(); });
+$("#d-show").onclick = () => setShowcase(true);
+$("#exitshow").onclick = () => setShowcase(false);
+$("#photopick").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  const t = photoTarget; photoTarget = null;
+  if (!f || !t) return;
+  if (typeof t === "object" && t.sheet) t.done(f); else attachPhoto(t, f);
+});
+$("#sb-go").onclick = recordSale;
+$("#sb-clear").onclick = () => { sel = {}; render(); };
+$("#readbtn").onclick = readInvoice;
+$("#manualbtn").onclick = () => openItem(null);
+$("#file").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+document.querySelectorAll("#period button").forEach(b => b.onclick = () => { period = b.dataset.p; renderReports(); });
+let sT;
+const saveSetting = (k, v) => { clearTimeout(sT); sT = setTimeout(() => store.settings({ [k]: v }), 500); };
+$("#s-markup").addEventListener("input", e => { if (e.target.value !== "") saveSetting("defaultMarkup", n(e.target.value)); });
+$("#s-round").addEventListener("change", e => store.settings({ roundTo: n(e.target.value) }));
+$("#s-cur").addEventListener("input", e => saveSetting("currency", e.target.value));
+$("#s-invcur").addEventListener("change", e => store.settings({ invoiceCurrency: e.target.value }));
+$("#s-rate").addEventListener("input", e => { if (n(e.target.value) > 0) saveSetting("usdRate", n(e.target.value)); });
+$("#s-low").addEventListener("input", e => { if (e.target.value !== "") saveSetting("lowStock", n(e.target.value)); });
+$("#examplebtn").onclick = loadExamples;
+$("#clearbtn").onclick = clearAll;
+$("#csvbtn").onclick = copyCSV;
+$("#salescsvbtn").onclick = async () => {
+  const rows = [["Date", "Time", "Item", "Qty", "Unit price", "Total", "Unit cost", "Profit"]].concat(allSales().sort((a, b) => a.at - b.at).map(l => { const d = new Date(l.at); return [l.day, d.toTimeString().slice(0, 5), l.name, l.qty, n(l.price).toFixed(2), (l.price * l.qty).toFixed(2), n(l.cost).toFixed(2), ((l.price - l.cost) * l.qty).toFixed(2)]; }));
+  const csv = rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n");
+  try { await navigator.clipboard.writeText(csv); toast("Sales copied. Paste them into a spreadsheet."); } catch (e) { toast("Copy isn't allowed here."); }
+};
+$("#backupbtn").onclick = saveBackup;
+$("#restorebtn").onclick = () => $("#restorepick").click();
+$("#restorepick").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) restoreBackup(f); });
+$("#s-logo").onclick = () => $("#logopick").click();
+$("#logopick").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) pickLogo(f); });
+$("#s-logox").onclick = () => store.settings({ logo: "", logoOnly: false });
+$("#s-logoonly").addEventListener("change", e => store.settings({ logoOnly: e.target.checked }));
+$("#s-name").addEventListener("input", e => saveSetting("shopName", e.target.value.trim()));
+
+/* ---------- start ---------- */
+loadLocal();
+render();
+(async () => {
+  if (!window.claude || !claude.use) return;
+  const [d, s, a] = await Promise.all([claude.use("db").catch(() => null), claude.use("sample").catch(() => null), claude.use("assets").catch(() => null)]);
+  sample = s; assets = a;
+  if (d) {
+    db = d; mode = "db";
+    state.items = {}; state.days = {}; state.invoices = {}; state.freight = {}; state.settings = { ...DEFAULTS };
+    const got = new Set();
+    const sub = (col, q) => q.onSnapshot(snap => {
+      const o = {}; snap.docs.forEach(doc => { o[doc.id] = { ...doc.data(), id: doc.id }; });
+      state[col] = o; got.add(col); if (got.has("items")) loaded = true; render();
+    }, () => { $("#sync").innerHTML = `<span class="dot"></span><span>Sync stopped · reload</span>`; });
+    sub("items", db.collection("items").limit(1000));
+    sub("days", db.collection("days").orderBy("date", "desc").limit(400));
+    sub("invoices", db.collection("invoices").orderBy("at", "desc").limit(200));
+    sub("freight", db.collection("freight").orderBy("at", "desc").limit(100));
+    db.doc("settings/main").onSnapshot(sn => { if (sn.exists) { state.settings = { ...DEFAULTS, ...sn.data() }; render(); } }, () => {});
+    try { const u = await claude.use("user"); const w = u && u.can ? await u.can("data.write") : null; if (w === false) readOnly = true; } catch (e) {}
+  }
+  render();
+})();
+})();
+</script>
+
+
+</body>
+</html>
